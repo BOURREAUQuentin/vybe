@@ -36,6 +36,7 @@ test('dates en français, heure de Paris (hiver et été), sans heure si non ann
   assert.equal(formatEventDate('2027-03-12T19:00:00Z', false), 'ven. 12 mars · 20h00');
   assert.equal(formatEventDate('2027-07-03T18:30:00Z', false), 'sam. 3 juillet · 20h30');
   assert.equal(formatEventDate('2027-03-12T19:00:00Z', true), 'ven. 12 mars');
+  assert.equal(formatEventDate('2026-12-01T19:30:00Z', false), 'mar. 1er décembre · 20h30');
 });
 
 test('heure de Paris : 10 h = 9 h UTC en hiver, 8 h UTC en été', () => {

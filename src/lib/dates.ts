@@ -61,9 +61,14 @@ const pad = (value: number) => String(value).padStart(2, '0');
 const formatTime = ({ hour, minute }: ParisDate) => `${pad(hour)}h${pad(minute)}`;
 
 /** « sam. 21 mars · 20h00 », ou « sam. 21 mars · horaire à confirmer ». */
+/** Jour du mois en toutes lettres : « 1er », puis « 2 », « 3 »… (usage français). */
+function dayLabel(day: number): string {
+  return day === 1 ? '1er' : String(day);
+}
+
 export function formatEventDate(isoDate: string, timeTba = false): string {
   const paris = getParisDate(new Date(isoDate));
-  const date = `${WEEKDAYS_SHORT[paris.weekday]} ${paris.day} ${MONTHS_SHORT[paris.month - 1]}`;
+  const date = `${WEEKDAYS_SHORT[paris.weekday]} ${dayLabel(paris.day)} ${MONTHS_SHORT[paris.month - 1]}`;
   return `${date} · ${timeTba ? 'horaire à confirmer' : formatTime(paris)}`;
 }
 
@@ -71,7 +76,7 @@ export function formatEventDate(isoDate: string, timeTba = false): string {
 function formatLongDate(paris: ParisDate): string {
   const currentYear = getParisDate(new Date()).year;
   const year = paris.year !== currentYear ? ` ${paris.year}` : '';
-  return `${WEEKDAYS_LONG[paris.weekday]} ${paris.day} ${MONTHS_LONG[paris.month - 1]}${year}`;
+  return `${WEEKDAYS_LONG[paris.weekday]} ${dayLabel(paris.day)} ${MONTHS_LONG[paris.month - 1]}${year}`;
 }
 
 /** « samedi 14 novembre · 20h00 ». */

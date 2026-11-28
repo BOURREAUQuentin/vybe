@@ -52,7 +52,8 @@ export function formatEventDate(iso: string, timeTba: boolean): string {
   const parts = Object.fromEntries(
     dateFormat.formatToParts(new Date(iso)).map((part) => [part.type, part.value]),
   );
-  const day = `${parts.weekday} ${parts.day} ${parts.month}`;
+  // « 1er » pour le premier du mois (usage français), comme dans l'app.
+  const day = `${parts.weekday} ${parts.day === '1' ? '1er' : parts.day} ${parts.month}`;
   return timeTba ? day : `${day} · ${parts.hour}h${parts.minute}`;
 }
 

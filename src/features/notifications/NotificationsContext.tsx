@@ -1,3 +1,5 @@
+import * as Notifications from 'expo-notifications';
+import { useRouter } from 'expo-router';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 
@@ -20,6 +22,7 @@ import {
   type SystemPermission,
   type UserChoice,
 } from './push';
+import { hrefFromNotificationUrl } from './notificationLinks';
 import { onNotificationSuggestion } from './suggestion';
 
 /**
@@ -46,6 +49,9 @@ const NotificationsContext = createContext<NotificationsContextValue | null>(nul
 const availability = pushAvailability();
 if (availability === 'available') configureForegroundNotifications();
 
+// Notifications déjà ouvertes (un même toucher ne rouvre pas la page, ex. au redémarrage).
+const openedNotifications = new Set<string>();
+
 /** Délai avant la proposition : laisse voir l'effet du geste (cœur, « Suivi »). */
 const SUGGESTION_DELAY_MS = 600;
 
@@ -60,6 +66,7 @@ function statusOf(permission: SystemPermission | null, choice: UserChoice): Noti
 // du téléphone à jour en base, et propose d'activer les notifications au bon moment.
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { userId } = useAuth();
+  const router = useRouter();
   const [permission, setPermission] = useState<SystemPermission | null>(null);
   const [isSuggesting, setIsSuggesting] = useState(false);
 
@@ -104,6 +111,24 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     const task = permission === 'granted' ? registerThisDevice() : unregisterThisDevice();
     task.catch((error: unknown) => console.warn('Notifications : jeton non mis à jour', error));
   }, [userId, choice, permission]);
+
+  // Toucher d'une notification : ouvre la page indiquée par le serveur (data.url), une seule fois.
+  // Au démarrage, la notification qui a lancé l'app ; ensuite, chaque nouveau toucher.
+  useEffect(() => {
+    if (availability !== 'available') return;
+    const open = (response: Notifications.NotificationResponse | null) => {
+      if (!response) return;
+      const { identifier, content } = response.notification.request;
+      if (openedNotifications.has(identifier)) return;
+      openedNotifications.add(identifier);
+      Notifications.clearLastNotificationResponse();
+      const href = hrefFromNotificationUrl(content.data?.url);
+      if (href) router.navigate(href);
+    };
+    open(Notifications.getLastNotificationResponse());
+    const subscription = Notifications.addNotificationResponseReceivedListener(open);
+    return () => subscription.remove();
+  }, [router]);
 
   // Proposition au bon moment : une seule fois par compte, si l'autorisation peut être demandée.
   useEffect(
