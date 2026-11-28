@@ -403,6 +403,57 @@ export type Database = {
           },
         ]
       }
+      notification_runs: {
+        Row: {
+          created_at: string
+          errors: Json
+          failed: number
+          finished_at: string | null
+          forced: boolean
+          id: string
+          messages: number
+          receipts_checked: number
+          send_hour: boolean
+          sent: number
+          skipped: number
+          started_at: string
+          tokens_removed: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          errors?: Json
+          failed?: number
+          finished_at?: string | null
+          forced?: boolean
+          id?: string
+          messages?: number
+          receipts_checked?: number
+          send_hour?: boolean
+          sent?: number
+          skipped?: number
+          started_at?: string
+          tokens_removed?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          errors?: Json
+          failed?: number
+          finished_at?: string | null
+          forced?: boolean
+          id?: string
+          messages?: number
+          receipts_checked?: number
+          send_hour?: boolean
+          sent?: number
+          skipped?: number
+          started_at?: string
+          tokens_removed?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       push_tickets: {
         Row: {
           created_at: string

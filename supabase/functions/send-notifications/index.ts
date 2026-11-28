@@ -3,6 +3,7 @@
 //
 // Appel : POST, en-tête « x-sync-secret » = secret SYNC_SECRET (tâche planifiée, ou à la main).
 // Corps facultatif (JSON) : { "force": true (envoie quelle que soit l'heure), "dryRun": true (n'envoie rien) }.
+// Chaque passage est noté dans notification_runs (étape 8).
 // 1. Relit les suivis Expo des envois précédents : téléphone désinstallé → jeton supprimé.
 // 2. À 10 h à Paris (ou si force) : notification_batch → un message par personne et par type →
 //    Expo Push sur chaque téléphone du compte → journal mis à jour (sent / failed / skipped).
@@ -93,6 +94,38 @@ Deno.serve(async (request) => {
     errors: [],
   };
 
+  // Journal du passage (sauf essai à blanc) : ligne créée maintenant, complétée à la fin.
+  let runId: string | null = null;
+  if (!dryRun) {
+    const { data, error } = await db
+      .from('notification_runs')
+      .insert({ started_at: now.toISOString(), forced: force, send_hour: summary.sendHour })
+      .select('id')
+      .single();
+    if (error) summary.errors.push(`Journal inaccessible : ${error.message}`);
+    else runId = data.id;
+  }
+
+  const finish = async (result: Summary, status = 200): Promise<Response> => {
+    if (runId) {
+      const { error } = await db
+        .from('notification_runs')
+        .update({
+          finished_at: new Date().toISOString(),
+          receipts_checked: result.receiptsChecked,
+          tokens_removed: result.tokensRemoved,
+          messages: result.messages,
+          sent: result.sent,
+          failed: result.failed,
+          skipped: result.skipped,
+          errors: result.errors,
+        })
+        .eq('id', runId);
+      if (error) result.errors.push(`Journal non mis à jour : ${error.message}`);
+    }
+    return json(result, status);
+  };
+
   const removeTokens = async (tokens: string[]) => {
     if (tokens.length === 0 || dryRun) return;
     const { error, count } = await db
@@ -133,13 +166,13 @@ Deno.serve(async (request) => {
     summary.errors.push(`Suivis Expo : ${error instanceof Error ? error.message : String(error)}`);
   }
 
-  if (!summary.sendHour) return json(summary);
+  if (!summary.sendHour) return finish(summary);
 
   // 2. Lot à envoyer.
   const { data: batch, error: batchError } = await db.rpc('notification_batch', { p_now: now.toISOString() });
   if (batchError) {
     summary.errors.push(`Lot : ${batchError.message}`);
-    return json(summary, 502);
+    return finish(summary, 502);
   }
   const pending = (batch?.notifications ?? []) as PendingNotification[];
   const tokensByUser = (batch?.tokens ?? {}) as Record<string, string[]>;
@@ -230,5 +263,5 @@ Deno.serve(async (request) => {
     if (error) summary.errors.push(`Journal non mis à jour : ${error.message}`);
   }
 
-  return json(summary, summary.failed > 0 && summary.sent === 0 ? 502 : 200);
+  return finish(summary, summary.failed > 0 && summary.sent === 0 ? 502 : 200);
 });
