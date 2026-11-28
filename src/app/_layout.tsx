@@ -16,6 +16,7 @@ import { useEffect } from 'react';
 import { CrashScreen } from '@/components/CrashScreen';
 import { AuthProvider } from '@/features/auth/AuthContext';
 import { NearbyProvider } from '@/features/nearby/NearbyContext';
+import { NotificationsProvider } from '@/features/notifications/NotificationsContext';
 import { queryClient } from '@/lib/queryClient';
 import { colors } from '@/theme/tokens';
 
@@ -66,8 +67,9 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Compte connecté (V1.3), puis lieu de « Près de chez toi ». */}
+      {/* Compte connecté (V1.3), notifications (V1.4), puis lieu de « Près de chez toi ». */}
       <AuthProvider>
+        <NotificationsProvider>
         <NearbyProvider>
           <ThemeProvider value={navigationTheme}>
             <StatusBar style="light" />
@@ -104,6 +106,7 @@ export default function RootLayout() {
             </NativeTabs>
           </ThemeProvider>
         </NearbyProvider>
+        </NotificationsProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

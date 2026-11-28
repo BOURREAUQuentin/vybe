@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/features/auth/AuthContext';
+import { suggestNotifications } from '@/features/notifications/suggestion';
 
 import {
   addToWishlist,
@@ -60,6 +61,9 @@ export function useToggleWishlist() {
         add ? [...new Set([...current, eventId])] : current.filter((id) => id !== eventId),
       );
       return { previousIds };
+    },
+    onSuccess: (_data, { add }) => {
+      if (add) suggestNotifications(); // V1.4 : propose les notifications au bon moment
     },
     onError: (_error, _variables, context) => {
       queryClient.setQueryData(idsKey, context?.previousIds);

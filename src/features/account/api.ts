@@ -2,6 +2,7 @@
 // du compte (effacement). RLS : chaque requête ne renvoie que les lignes du compte connecté.
 
 import { clearOnboardingSeen } from '@/features/follows/onboarding';
+import { clearNotificationData } from '@/features/notifications/push';
 import { supabase } from '@/lib/supabase';
 
 type ExportAccount = { email: string | null; createdAt: string | null };
@@ -134,6 +135,7 @@ export async function deleteMyAccount(userId: string): Promise<void> {
   if (error) throw new Error(error.message);
 
   clearOnboardingSeen(userId);
+  clearNotificationData(userId);
   // Le compte n'existe plus côté serveur : déconnexion locale uniquement.
   await supabase.auth.signOut({ scope: 'local' });
 }

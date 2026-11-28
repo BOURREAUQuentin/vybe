@@ -18,6 +18,7 @@ import { SecondaryButton } from '@/components/SecondaryButton';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { ToggleChip } from '@/components/ToggleChip';
 import { useAuth } from '@/features/auth/AuthContext';
+import { useNotifications, type NotificationStatus } from '@/features/notifications/NotificationsContext';
 import { useFilterOptions } from '@/features/filters/useFilteredEvents';
 import {
   useFavoriteCities,
@@ -101,6 +102,8 @@ export default function ProfileScreen() {
 
         <PreferencesSection />
 
+        <NotificationsLink />
+
         <MyDataSection onShareStateChange={setBlockTouches} />
 
         <DetailSection title="À propos">{aboutLink}</DetailSection>
@@ -172,6 +175,30 @@ function PreferencesSection() {
           Impossible d’enregistrer ce genre. Vérifie ta connexion et réessaie.
         </Text>
       ) : null}
+    </DetailSection>
+  );
+}
+
+const NOTIFICATION_SUMMARY: Record<NotificationStatus, string> = {
+  loading: 'Chargement…',
+  unavailable: 'Choisis ce que tu recevras',
+  on: 'Activées sur ce téléphone',
+  off: 'Désactivées sur ce téléphone',
+  blocked: 'Bloquées dans les réglages du téléphone',
+};
+
+// Notifications (V1.4) : état sur ce téléphone, réglages dans l'écran dédié.
+function NotificationsLink() {
+  const router = useRouter();
+  const { status } = useNotifications();
+  return (
+    <DetailSection title="Notifications">
+      <LinkRow
+        icon={{ ios: 'bell', android: 'notifications' }}
+        title="Notifications"
+        subtitle={NOTIFICATION_SUMMARY[status]}
+        onPress={() => router.push('/notifications')}
+      />
     </DetailSection>
   );
 }

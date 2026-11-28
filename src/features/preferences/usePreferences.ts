@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/features/auth/AuthContext';
+import { suggestNotifications } from '@/features/notifications/suggestion';
 
 import {
   addFavoriteCity,
@@ -67,6 +68,10 @@ export function useUpdateFavoriteCities() {
           return removeFavoriteCity(action.cityId);
       }
     },
+    onSuccess: (_data, action) => {
+      // V1.4 : propose les notifications au bon moment.
+      if (action.type === 'add' || action.type === 'setMain') suggestNotifications();
+    },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: preferenceKeys.cities(userId) });
     },
@@ -106,6 +111,9 @@ export function useToggleFavoriteVenue() {
           : current.filter((row) => row.venue_id !== venue.id),
       );
       return { previous };
+    },
+    onSuccess: (_data, { add }) => {
+      if (add) suggestNotifications(); // V1.4 : propose les notifications au bon moment
     },
     onError: (_error, _variables, context) => {
       queryClient.setQueryData(key, context?.previous);

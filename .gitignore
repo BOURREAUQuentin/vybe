@@ -49,3 +49,7 @@ example
 /ios
 /android
 .tmp/
+
+# Configuration Firebase des notifications (V1.4) : jamais dans Git
+google-services.json
+GoogleService-Info.plist

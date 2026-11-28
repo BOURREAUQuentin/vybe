@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/features/auth/AuthContext';
+import { suggestNotifications } from '@/features/notifications/suggestion';
 import { MIN_QUERY_LENGTH } from '@/features/search/api';
 
 import {
@@ -86,6 +87,9 @@ export function useToggleFollow() {
       );
       return { previous };
     },
+    onSuccess: (_data, { follow }) => {
+      if (follow) suggestNotifications(); // V1.4 : propose les notifications au bon moment
+    },
     onError: (_error, _variables, context) => {
       queryClient.setQueryData(listKey, context?.previous);
     },
@@ -102,6 +106,7 @@ export function useFollowMany() {
   return useMutation({
     mutationFn: followArtists,
     onSuccess: () => {
+      suggestNotifications();
       void queryClient.invalidateQueries({ queryKey: followKeys.all(userId) });
     },
   });

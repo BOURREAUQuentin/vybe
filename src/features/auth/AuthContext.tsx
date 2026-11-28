@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
+import { unregisterThisDevice } from '@/features/notifications/push';
 import { supabase } from '@/lib/supabase';
 
 import { signOut as signOutRequest } from './api';
@@ -42,12 +43,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, [queryClient]);
 
+  // Déconnexion : ce téléphone ne doit plus recevoir les notifications du compte (V1.4).
+  // Si le retrait du jeton échoue (hors connexion), on se déconnecte quand même : le serveur
+  // ne l'utilisera plus une fois rattaché à un autre compte, ou le nettoiera à l'envoi.
+  const signOut = async () => {
+    await unregisterThisDevice().catch((error: unknown) =>
+      console.warn('Notifications : jeton non retiré à la déconnexion', error),
+    );
+    await signOutRequest();
+  };
+
   const value: AuthContextValue = {
     session,
     email: session?.user.email ?? null,
     userId: session?.user.id ?? null,
     isRestoring,
-    signOut: signOutRequest,
+    signOut,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
