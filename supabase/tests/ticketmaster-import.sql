@@ -131,6 +131,11 @@ insert into t_results (test, ok) select
   and (select (result ->> 'changed')::int from t_out where step = 'import3') = 0;
 
 insert into t_results (test, ok) select
+  '8c. Changement gardé dans event_changes (V1.4) : concert 1, en vente → annulé',
+  (select count(*) from public.event_changes c join public.events e on e.id = c.event_id
+   where e.external_id = 'TEST-EV-1' and c.old_status = 'on_sale' and c.new_status = 'cancelled') = 1;
+
+insert into t_results (test, ok) select
   '9. Concert 1 répercuté : annulé, nouvelle date, nouveaux prix ; image conservée',
   exists (select 1 from public.events where external_id = 'TEST-EV-1' and status = 'cancelled'
           and starts_at = '2030-03-08T20:00:00Z' and price_min = 40 and price_max = 60

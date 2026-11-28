@@ -145,6 +145,47 @@ export type Database = {
           },
         ]
       }
+      event_changes: {
+        Row: {
+          created_at: string
+          detected_at: string
+          event_id: string
+          id: string
+          new_starts_at: string
+          new_status: Database["public"]["Enums"]["event_status"]
+          old_starts_at: string | null
+          old_status: Database["public"]["Enums"]["event_status"] | null
+        }
+        Insert: {
+          created_at?: string
+          detected_at?: string
+          event_id: string
+          id?: string
+          new_starts_at: string
+          new_status: Database["public"]["Enums"]["event_status"]
+          old_starts_at?: string | null
+          old_status?: Database["public"]["Enums"]["event_status"] | null
+        }
+        Update: {
+          created_at?: string
+          detected_at?: string
+          event_id?: string
+          id?: string
+          new_starts_at?: string
+          new_status?: Database["public"]["Enums"]["event_status"]
+          old_starts_at?: string | null
+          old_status?: Database["public"]["Enums"]["event_status"] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_changes_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
           created_at: string
@@ -362,6 +403,24 @@ export type Database = {
           },
         ]
       }
+      push_tickets: {
+        Row: {
+          created_at: string
+          ticket_id: string
+          token: string
+        }
+        Insert: {
+          created_at?: string
+          ticket_id: string
+          token: string
+        }
+        Update: {
+          created_at?: string
+          ticket_id?: string
+          token?: string
+        }
+        Relationships: []
+      }
       sync_runs: {
         Row: {
           api_calls: number
@@ -375,6 +434,7 @@ export type Database = {
           events_updated: number
           finished_at: string | null
           id: string
+          notifications_queued: Json | null
           source: Database["public"]["Enums"]["data_source"]
           started_at: string
           status: string
@@ -392,6 +452,7 @@ export type Database = {
           events_updated?: number
           finished_at?: string | null
           id?: string
+          notifications_queued?: Json | null
           source: Database["public"]["Enums"]["data_source"]
           started_at?: string
           status?: string
@@ -409,6 +470,7 @@ export type Database = {
           events_updated?: number
           finished_at?: string | null
           id?: string
+          notifications_queued?: Json | null
           source?: Database["public"]["Enums"]["data_source"]
           started_at?: string
           status?: string
@@ -864,6 +926,11 @@ export type Database = {
       my_favorite_venue_ids: { Args: never; Returns: string[] }
       my_followed_artist_ids: { Args: never; Returns: string[] }
       normalize_search: { Args: { value: string }; Returns: string }
+      notification_batch: { Args: { p_now?: string }; Returns: Json }
+      queue_notifications: {
+        Args: { p_now?: string; p_since: string }
+        Returns: Json
+      }
       register_push_token: {
         Args: { p_platform: string; p_token: string }
         Returns: undefined
@@ -994,9 +1061,20 @@ export type Database = {
           name: string
         }[]
       }
+      trigger_send_notifications: {
+        Args: { p_force?: boolean }
+        Returns: number
+      }
       trigger_ticketmaster_sync: {
         Args: { p_months?: number }
         Returns: number
+      }
+      wants_notification: {
+        Args: {
+          p_kind: Database["public"]["Enums"]["notification_kind"]
+          p_user_id: string
+        }
+        Returns: boolean
       }
       word_pattern: { Args: { word: string }; Returns: string }
     }

@@ -12,8 +12,8 @@ import { createTicketmasterClient, QuotaExceededError } from './ticketmaster.ts'
 import { buildWindows, toApiDate, toImportEvent, type ImportEvent } from './transform.ts';
 
 const MAX_MONTHS = 6;
-const IMPORT_BATCH_SIZE = 100;
-const MAX_CHANGE_SAMPLES = 20; // exemples de changements gardés dans le journal // concerts par appel à import_ticketmaster_events
+const IMPORT_BATCH_SIZE = 100; // concerts par appel à import_ticketmaster_events
+const MAX_CHANGE_SAMPLES = 20; // exemples de changements gardés dans le journal
 
 type SyncSummary = {
   status: 'success' | 'partial' | 'failed';
@@ -30,6 +30,8 @@ type SyncSummary = {
   past: number;
   withdrawn: number;
   purged: number;
+  /** V1.4 : notifications inscrites après l'import, par type. */
+  notificationsQueued: Record<string, number> | null;
   errors: string[];
 };
 
@@ -81,6 +83,7 @@ Deno.serve(async (request) => {
     past: 0,
     withdrawn: 0,
     purged: 0,
+    notificationsQueued: null,
     errors: [],
   };
 
@@ -156,6 +159,14 @@ Deno.serve(async (request) => {
     }
   }
 
+  // 4. V1.4 : qui prévenir (concerts nouveaux de cet import, changements des envies).
+  //    Inscrit en attente ; l'envoi a lieu à 10 h (fonction send-notifications).
+  if (!dryRun) {
+    const { data, error } = await db.rpc('queue_notifications', { p_since: startedAt.toISOString() });
+    if (error) summary.errors.push(`Notifications : ${error.message}`);
+    else summary.notificationsQueued = data;
+  }
+
   if (summary.errors.length > 0) {
     summary.status = summary.created + summary.updated > 0 || (dryRun && summary.importable > 0) ? 'partial' : 'failed';
   }
@@ -173,6 +184,7 @@ Deno.serve(async (request) => {
         changes: summary.changes,
         events_removed: summary.withdrawn,
         events_purged: summary.purged,
+        notifications_queued: summary.notificationsQueued,
         errors: summary.errors,
       })
       .eq('id', runId);
