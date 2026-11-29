@@ -135,7 +135,7 @@ export async function deleteMyAccount(userId: string): Promise<void> {
   if (error) throw new Error(error.message);
 
   clearOnboardingSeen(userId);
-  clearNotificationData(userId);
+  await clearNotificationData(userId);
   // Le compte n'existe plus côté serveur : déconnexion locale uniquement.
   await supabase.auth.signOut({ scope: 'local' });
 }

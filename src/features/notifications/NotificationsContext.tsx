@@ -1,4 +1,4 @@
-import * as Notifications from 'expo-notifications';
+import type { NotificationResponse } from 'expo-notifications';
 import { useRouter } from 'expo-router';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
@@ -11,6 +11,7 @@ import { colors, fonts, fontSizes, lineHeights, spacing } from '@/theme/tokens';
 
 import {
   configureForegroundNotifications,
+  loadNotifications,
   pushAvailability,
   readSystemPermission,
   readUserChoice,
@@ -46,8 +47,12 @@ type NotificationsContextValue = {
 
 const NotificationsContext = createContext<NotificationsContextValue | null>(null);
 
-const availability = pushAvailability();
-if (availability === 'available') configureForegroundNotifications();
+const availability = pushAvailability;
+if (availability === 'available') {
+  configureForegroundNotifications().catch((error: unknown) =>
+    console.warn('Notifications : affichage app ouverte non configuré', error),
+  );
+}
 
 // Notifications déjà ouvertes (un même toucher ne rouvre pas la page, ex. au redémarrage).
 const openedNotifications = new Set<string>();
@@ -55,9 +60,13 @@ const openedNotifications = new Set<string>();
 /** Délai avant la proposition : laisse voir l'effet du geste (cœur, « Suivi »). */
 const SUGGESTION_DELAY_MS = 600;
 
-function statusOf(permission: SystemPermission | null, choice: UserChoice): NotificationStatus {
+function statusOf(
+  permission: SystemPermission | null,
+  choice: UserChoice,
+  choiceLoaded: boolean,
+): NotificationStatus {
   if (availability !== 'available') return 'unavailable';
-  if (permission === null) return 'loading';
+  if (permission === null || !choiceLoaded) return 'loading';
   if (permission === 'blocked') return 'blocked';
   return permission === 'granted' && choice === 'on' ? 'on' : 'off';
 }
@@ -71,19 +80,24 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [isSuggesting, setIsSuggesting] = useState(false);
 
   // Choix du compte connecté, relu quand le compte change.
-  const [choiceState, setChoiceState] = useState(() => ({
-    userId,
-    choice: userId ? readUserChoice(userId) : null,
-  }));
-  let choice = choiceState.choice;
-  if (choiceState.userId !== userId) {
-    choice = userId ? readUserChoice(userId) : null;
-    setChoiceState({ userId, choice });
-  }
+  // Choix du compte connecté, relu (en asynchrone) quand le compte change.
+  const [choiceState, setChoiceState] = useState<{ userId: string; choice: UserChoice } | null>(null);
+  const choiceLoaded = userId === null || choiceState?.userId === userId;
+  const choice = userId !== null && choiceState?.userId === userId ? choiceState.choice : null;
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    void readUserChoice(userId).then((value) => {
+      if (active) setChoiceState({ userId, choice: value });
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
   const setChoice = (next: 'on' | 'off') => {
     if (!userId) return;
-    saveUserChoice(userId, next);
     setChoiceState({ userId, choice: next });
+    void saveUserChoice(userId, next);
   };
 
   // Autorisation du système : lue au démarrage et à chaque retour dans l'app
@@ -102,43 +116,54 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     return () => subscription.remove();
   }, []);
 
-  const status = statusOf(permission, choice);
+  const status = statusOf(permission, choice, choiceLoaded);
 
   // Jeton à jour en base : enregistré (il peut changer) quand tout est activé,
   // retiré si l'autorisation a été retirée dans les réglages du téléphone.
   useEffect(() => {
-    if (!userId || choice !== 'on' || permission === null) return;
+    if (!userId || !choiceLoaded || choice !== 'on' || permission === null) return;
     const task = permission === 'granted' ? registerThisDevice() : unregisterThisDevice();
     task.catch((error: unknown) => console.warn('Notifications : jeton non mis à jour', error));
-  }, [userId, choice, permission]);
+  }, [userId, choiceLoaded, choice, permission]);
 
   // Toucher d'une notification : ouvre la page indiquée par le serveur (data.url), une seule fois.
   // Au démarrage, la notification qui a lancé l'app ; ensuite, chaque nouveau toucher.
   useEffect(() => {
     if (availability !== 'available') return;
-    const open = (response: Notifications.NotificationResponse | null) => {
-      if (!response) return;
-      const { identifier, content } = response.notification.request;
-      if (openedNotifications.has(identifier)) return;
-      openedNotifications.add(identifier);
-      Notifications.clearLastNotificationResponse();
-      const href = hrefFromNotificationUrl(content.data?.url);
-      if (href) router.navigate(href);
+    let cancelled = false;
+    let subscription: { remove: () => void } | null = null;
+    loadNotifications()
+      .then(async (N) => {
+        const open = (response: NotificationResponse | null) => {
+          if (!response) return;
+          const { identifier, content } = response.notification.request;
+          if (openedNotifications.has(identifier)) return;
+          openedNotifications.add(identifier);
+          void N.clearLastNotificationResponseAsync();
+          const href = hrefFromNotificationUrl(content.data?.url);
+          if (href) router.navigate(href);
+        };
+        const last = await N.getLastNotificationResponseAsync();
+        if (cancelled) return;
+        open(last);
+        subscription = N.addNotificationResponseReceivedListener(open);
+      })
+      .catch((error: unknown) => console.warn('Notifications : toucher non suivi', error));
+    return () => {
+      cancelled = true;
+      subscription?.remove();
     };
-    open(Notifications.getLastNotificationResponse());
-    const subscription = Notifications.addNotificationResponseReceivedListener(open);
-    return () => subscription.remove();
   }, [router]);
 
   // Proposition au bon moment : une seule fois par compte, si l'autorisation peut être demandée.
   useEffect(
     () =>
       onNotificationSuggestion(() => {
-        if (!userId || choice !== null || permission === null || permission === 'blocked') return;
+        if (!userId || !choiceLoaded || choice !== null || permission === null || permission === 'blocked') return;
         if (availability !== 'available') return;
         setTimeout(() => setIsSuggesting(true), SUGGESTION_DELAY_MS);
       }),
-    [userId, choice, permission],
+    [userId, choiceLoaded, choice, permission],
   );
 
   const enable = async (): Promise<NotificationStatus> => {
@@ -147,7 +172,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     setPermission(next);
     if (next !== 'granted') {
       setChoice('off');
-      return statusOf(next, 'off');
+      return statusOf(next, 'off', true);
     }
     setChoice('on');
     // L'effet ci-dessus enregistre aussi le jeton ; ici, pour signaler une erreur à l'écran.

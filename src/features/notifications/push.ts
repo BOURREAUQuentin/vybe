@@ -5,10 +5,11 @@
 // avant, le système autorise d'office : le choix dans l'app reste donc indispensable.
 // Le jeton n'est envoyé qu'à Supabase (register_push_token) ; seul le serveur envoie les notifications.
 
+import { requireOptionalNativeModule } from 'expo';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Device from 'expo-device';
-import * as Notifications from 'expo-notifications';
-import { AndroidImportance, IosAuthorizationStatus } from 'expo-notifications';
+// Types seulement : effacés à la compilation, ils ne chargent pas le module.
+import type * as ExpoNotifications from 'expo-notifications';
 import Storage from 'expo-sqlite/kv-store';
 import { Platform } from 'react-native';
 
@@ -24,12 +25,37 @@ export const ANDROID_CHANNEL_ID = 'concerts';
  */
 export type PushAvailability = 'available' | 'expo-go' | 'unsupported';
 
-export function pushAvailability(): PushAvailability {
+function detectAvailability(): PushAvailability {
+  // Test décisif : la partie native de expo-notifications est-elle présente ? (absente dans
+  // Expo Go, dont l'« environnement d'exécution » n'est pas toujours reconnu de façon fiable).
+  if (requireOptionalNativeModule('ExpoPushTokenManager') === null) {
+    return Constants.executionEnvironment === ExecutionEnvironment.StoreClient || Platform.OS === 'ios'
+      ? 'expo-go'
+      : 'unsupported';
+  }
   if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) return 'expo-go';
   // L'émulateur Android (avec les services Google) reçoit les notifications ; le simulateur iPhone non.
   if (Platform.OS === 'android') return 'available';
   if (Platform.OS === 'ios' && Device.isDevice) return 'available';
   return 'unsupported';
+}
+
+export const pushAvailability: PushAvailability = detectAvailability();
+
+type NotificationsModule = typeof ExpoNotifications;
+let notificationsModule: Promise<NotificationsModule> | null = null;
+
+/**
+ * Charge expo-notifications à la demande, uniquement là où il existe. Dans Expo Go, sa partie
+ * native manque : le simple fait de l'importer fait planter l'app au démarrage. Il ne doit donc
+ * jamais être importé directement ailleurs (sauf ses types, avec « import type »).
+ */
+export function loadNotifications(): Promise<NotificationsModule> {
+  if (pushAvailability !== 'available') {
+    return Promise.reject(new Error('Notifications push indisponibles sur cet appareil.'));
+  }
+  notificationsModule ??= import('expo-notifications');
+  return notificationsModule;
 }
 
 /**
@@ -40,37 +66,44 @@ export function pushAvailability(): PushAvailability {
  */
 export type SystemPermission = 'granted' | 'undetermined' | 'blocked';
 
-function toSystemPermission(result: Notifications.NotificationPermissionsStatus): SystemPermission {
-  if (result.granted || result.ios?.status === IosAuthorizationStatus.PROVISIONAL) {
+function toSystemPermission(
+  N: NotificationsModule,
+  result: ExpoNotifications.NotificationPermissionsStatus,
+): SystemPermission {
+  if (result.granted || result.ios?.status === N.IosAuthorizationStatus.PROVISIONAL) {
     return 'granted';
   }
   return result.canAskAgain ? 'undetermined' : 'blocked';
 }
 
 export async function readSystemPermission(): Promise<SystemPermission> {
-  return toSystemPermission(await Notifications.getPermissionsAsync());
+  const N = await loadNotifications();
+  return toSystemPermission(N, await N.getPermissionsAsync());
 }
 
 /** Affiche la fenêtre du système (si elle peut encore l'être). */
 export async function requestSystemPermission(): Promise<SystemPermission> {
   // Android 13 et suivants : la fenêtre n'apparaît qu'une fois un canal créé.
+  const N = await loadNotifications();
   await ensureAndroidChannel();
-  return toSystemPermission(await Notifications.requestPermissionsAsync());
+  return toSystemPermission(N, await N.requestPermissionsAsync());
 }
 
 async function ensureAndroidChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
+  const N = await loadNotifications();
+  await N.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
     name: 'Concerts',
     description:
       'Nouveaux concerts de tes artistes, de tes villes et de tes salles, et changements sur tes envies.',
-    importance: AndroidImportance.DEFAULT,
+    importance: N.AndroidImportance.DEFAULT,
   });
 }
 
 // Notification reçue pendant que l'app est ouverte : affichée quand même, sans son.
-export function configureForegroundNotifications(): void {
-  Notifications.setNotificationHandler({
+export async function configureForegroundNotifications(): Promise<void> {
+  const N = await loadNotifications();
+  N.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
       shouldShowList: true,
@@ -87,31 +120,34 @@ export function configureForegroundNotifications(): void {
 /** on : activées dans l'app ; off : « Plus tard » ou désactivées ; null : jamais proposé. */
 export type UserChoice = 'on' | 'off' | null;
 
+// Stockage du téléphone : toujours en ASYNCHRONE. Au démarrage, Supabase lit la session en
+// asynchrone pendant que la base locale se prépare ; une lecture synchrone au même moment
+// s'intercale dans sa transaction (« cannot commit - no transaction is active »).
 const choiceKey = (userId: string) => `vybe.notifications.choice.${userId}`;
 const TOKEN_KEY = 'vybe.notifications.token';
 
-export function readUserChoice(userId: string): UserChoice {
+export async function readUserChoice(userId: string): Promise<UserChoice> {
   try {
-    const value = Storage.getItemSync(choiceKey(userId));
+    const value = await Storage.getItemAsync(choiceKey(userId));
     return value === 'on' || value === 'off' ? value : null;
   } catch {
     return null;
   }
 }
 
-export function saveUserChoice(userId: string, choice: 'on' | 'off'): void {
+export async function saveUserChoice(userId: string, choice: 'on' | 'off'): Promise<void> {
   try {
-    Storage.setItemSync(choiceKey(userId), choice);
+    await Storage.setItemAsync(choiceKey(userId), choice);
   } catch {
     // Stockage indisponible : la proposition pourra revenir, sans gravité.
   }
 }
 
 /** Efface ce que le téléphone garde des notifications (ex. après la suppression du compte). */
-export function clearNotificationData(userId: string): void {
+export async function clearNotificationData(userId: string): Promise<void> {
   try {
-    Storage.removeItemSync(choiceKey(userId));
-    Storage.removeItemSync(TOKEN_KEY);
+    await Storage.removeItemAsync(choiceKey(userId));
+    await Storage.removeItemAsync(TOKEN_KEY);
   } catch {
     // Stockage indisponible : sans conséquence.
   }
@@ -130,8 +166,9 @@ export async function registerThisDevice(): Promise<void> {
   const projectId = easProjectId();
   if (!projectId) throw new Error('Identifiant du projet Expo absent (app.json, extra.eas.projectId).');
 
+  const N = await loadNotifications();
   await ensureAndroidChannel();
-  const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
+  const { data: token } = await N.getExpoPushTokenAsync({ projectId });
   const { error } = await supabase.rpc('register_push_token', {
     p_token: token,
     p_platform: Platform.OS === 'ios' ? 'ios' : 'android',
@@ -139,7 +176,7 @@ export async function registerThisDevice(): Promise<void> {
   if (error) throw new Error(error.message);
 
   try {
-    Storage.setItemSync(TOKEN_KEY, token);
+    await Storage.setItemAsync(TOKEN_KEY, token);
   } catch {
     // Sans le jeton gardé, la déconnexion ne pourra pas le retirer : le serveur le nettoiera.
   }
@@ -149,7 +186,7 @@ export async function registerThisDevice(): Promise<void> {
 export async function unregisterThisDevice(): Promise<void> {
   let token: string | null = null;
   try {
-    token = Storage.getItemSync(TOKEN_KEY);
+    token = await Storage.getItemAsync(TOKEN_KEY);
   } catch {
     return;
   }
@@ -158,7 +195,7 @@ export async function unregisterThisDevice(): Promise<void> {
   const { error } = await supabase.from('user_push_tokens').delete().eq('token', token);
   if (error) throw new Error(error.message);
   try {
-    Storage.removeItemSync(TOKEN_KEY);
+    await Storage.removeItemAsync(TOKEN_KEY);
   } catch {
     // Sans conséquence : le jeton n'est plus en base.
   }

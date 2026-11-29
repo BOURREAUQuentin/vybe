@@ -15,6 +15,16 @@ if (!supabaseUrl || !supabaseKey) {
   );
 }
 
+// Prépare le stockage local UNE fois, en synchrone, avant que Supabase ne l'utilise (V1.4).
+// Sinon, au démarrage, Supabase le prépare en asynchrone (dans une transaction) pendant qu'un
+// écran le lit en synchrone (ville de « Près de chez toi ») : les deux préparations s'entremêlent
+// et SQLite répond « cannot commit - no transaction is active ». Une fois prêt, plus de risque.
+try {
+  Storage.getLengthSync();
+} catch {
+  // Stockage indisponible : la session ne sera simplement pas gardée.
+}
+
 // V1.3 : la session du compte est conservée dans le stockage local de l'app
 // (expo-sqlite/kv-store) pour rester connecté entre deux lancements.
 export const supabase = createClient<Database>(supabaseUrl, supabaseKey, {
