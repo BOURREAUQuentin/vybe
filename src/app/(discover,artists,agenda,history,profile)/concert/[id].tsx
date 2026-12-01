@@ -8,8 +8,8 @@ import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { EventPass } from '@/components/EventPass';
 import { DetailTopBar } from '@/components/DetailTopBar';
+import { AgendaStatusButton } from '@/components/AgendaStatusButton';
 import { AttendedButton } from '@/components/AttendedButton';
-import { GoingButton } from '@/components/GoingButton';
 import { MyConcertActions } from '@/components/MyConcertActions';
 import { GlassPill } from '@/components/GlassPill';
 import { LineupAvatars } from '@/components/LineupAvatars';
@@ -20,7 +20,6 @@ import { SectionTitle } from '@/components/SectionTitle';
 import { SourceNote } from '@/components/SourceNote';
 import { StatusChip } from '@/components/StatusChip';
 import { WishChip } from '@/components/WishChip';
-import { WishlistGlassButton } from '@/components/WishlistGlassButton';
 import type { EventDetail } from '@/features/events/api';
 import { describeEvent } from '@/features/events/eventView';
 import { sortLineup } from '@/features/events/lineup';
@@ -75,7 +74,8 @@ export default function ConcertScreen() {
     <View style={styles.container}>
       {content}
       {/* Boutons en verre fixes : retour, et cœur une fois le concert chargé. */}
-      <DetailTopBar right={data ? <WishlistGlassButton eventId={data.id} /> : null} />
+      {/* V1.5 : plus de cœur sur la photo, le statut est sous la Billetterie (AgendaStatusButton). */}
+      <DetailTopBar />
     </View>
   );
 }
@@ -159,7 +159,7 @@ function ConcertDetail({ event }: { event: EventDetail }) {
             ) : null}
           </View>
         ) : null}
-        {canGo ? <GoingButton eventId={event.id} /> : null}
+        {canGo ? <AgendaStatusButton eventId={event.id} title={view.title} /> : null}
         {canAttend ? <AttendedButton eventId={event.id} title={view.title} /> : null}
         {event.source === 'user' ? <MyConcertActions eventId={event.id} title={view.title} /> : null}
         {event.status === 'cancelled' ? (
