@@ -10,6 +10,7 @@ import { EventPass } from '@/components/EventPass';
 import { DetailTopBar } from '@/components/DetailTopBar';
 import { AttendedButton } from '@/components/AttendedButton';
 import { GoingButton } from '@/components/GoingButton';
+import { MyConcertActions } from '@/components/MyConcertActions';
 import { GlassPill } from '@/components/GlassPill';
 import { LineupAvatars } from '@/components/LineupAvatars';
 import { PhotoDetailSkeleton } from '@/components/PhotoDetailSkeleton';
@@ -160,6 +161,7 @@ function ConcertDetail({ event }: { event: EventDetail }) {
         ) : null}
         {canGo ? <GoingButton eventId={event.id} /> : null}
         {canAttend ? <AttendedButton eventId={event.id} title={view.title} /> : null}
+        {event.source === 'user' ? <MyConcertActions eventId={event.id} title={view.title} /> : null}
         {event.status === 'cancelled' ? (
           <Text style={styles.alert}>Ce concert est annulé : la billetterie est fermée.</Text>
         ) : null}

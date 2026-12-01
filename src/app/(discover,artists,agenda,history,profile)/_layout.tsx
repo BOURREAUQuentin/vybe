@@ -74,6 +74,8 @@ export default function SharedStackLayout({ segment }: SharedStackLayoutProps) {
       <Stack.Screen name="sign-in" options={{ title: '', presentation: 'modal' }} />
       {/* Onboarding « Suis quelques artistes » (V1.3) : modale aussi. */}
       <Stack.Screen name="onboarding" options={{ title: '', presentation: 'modal' }} />
+      {/* Ajout (ou correction) d'un concert passé (V1.5) : modale, titre posé par l'écran. */}
+      <Stack.Screen name="add-concert" options={{ title: 'Ajouter un concert', presentation: 'modal' }} />
     </Stack>
   );
 }
