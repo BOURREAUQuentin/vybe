@@ -7,9 +7,9 @@ Ce fichier est lu au début de chaque session. Il décrit le projet, la stack et
 Vybe est une application mobile iOS et Android pour découvrir, suivre et garder en mémoire des concerts en France, avec le rap mis en avant.
 
 - Cahier des charges complet : `docs/cahier-des-charges.md` (le périmètre de chaque version est en section 12).
-- Dernière version livrée : **V1.1 (données réelles Ticketmaster, app 1.4.0, tag `v1.1` le 22/11)**, périmètre et bilan dans `docs/v1.1.md`. Avant : **V1.3.3 (remontée en haut au toucher de l’onglet)**. Versions livrées : V1.0 (MVP, `docs/mvp.md`), V1.0.1 (logo), V1.2 (filtres, près de moi, fiche salle, `docs/v1.2.md`), V1.3 (compte et favoris, `docs/v1.3.md`), V1.3.1 (refonte de l’interface, direction « Hybride », `docs/v1.3.1.md`), V1.3.2 (photos des villes, `docs/v1.3.2.md`), V1.3.3 (re-toucher un onglet remonte sa page en haut : `src/lib/useTabScrollToTop.ts`, la remontée native ne trouvant pas nos listes). Prochaine version : à décider (V1.4 notifications, au numéro d’app 1.5.0).
-- **Ordre modifié** : V1.0 → V1.2 → V1.3 (+ 1.3.1 à 1.3.3) → V1.1. L’app affiche le catalogue réel ; la démonstration est masquée.
-- **Numéro de l’app ≠ nom de périmètre** : le numéro (`app.json`, `package.json`) ne redescend jamais (règle des stores). V1.1 = app **1.4.0** ; le périmètre suivant prend le numéro supérieur, quel que soit son nom (tag Git = nom de périmètre, ex. `v1.1`).
+- Dernière version livrée : **V1.4 (notifications, app 1.5.0, tag `v1.4` le 01/12, Android ; iPhone en attente du compte Apple Developer)**, périmètre et bilan dans `docs/v1.4.md`. Avant : **V1.1 (données réelles Ticketmaster, app 1.4.0, tag `v1.1` le 22/11)**, `docs/v1.1.md` ; **V1.3.3 (remontée en haut au toucher de l’onglet)**. Versions livrées : V1.0 (MVP, `docs/mvp.md`), V1.0.1 (logo), V1.2 (filtres, près de moi, fiche salle, `docs/v1.2.md`), V1.3 (compte et favoris, `docs/v1.3.md`), V1.3.1 (refonte de l’interface, direction « Hybride », `docs/v1.3.1.md`), V1.3.2 (photos des villes, `docs/v1.3.2.md`), V1.3.3 (re-toucher un onglet remonte sa page en haut : `src/lib/useTabScrollToTop.ts`, la remontée native ne trouvant pas nos listes). Prochaine version : à décider (au numéro d’app 1.6.0 ; idées dans `docs/idees.md`).
+- **Ordre modifié** : V1.0 → V1.2 → V1.3 (+ 1.3.1 à 1.3.3) → V1.1 → V1.4. L’app affiche le catalogue réel ; la démonstration est masquée.
+- **Numéro de l’app ≠ nom de périmètre** : le numéro (`app.json`, `package.json`) ne redescend jamais (règle des stores). V1.1 = app **1.4.0**, V1.4 = app **1.5.0** ; le périmètre suivant prend le numéro supérieur, quel que soit son nom (tag Git = nom de périmètre, ex. `v1.1`).
 - Idées et points à reprendre plus tard (non validés) : `docs/idees.md`.
 - Direction artistique : `docs/design.md`. Valeurs de design : `src/theme/tokens.ts`.
 
@@ -21,7 +21,7 @@ Vybe est une application mobile iOS et Android pour découvrir, suivre et garder
 
 ## Règles absolues
 
-1. **Ne développe que le périmètre de la version en cours.** Fonctionnalités actuelles : `docs/v1.3.md` ; interface : `docs/design.md` (V1.3.1). Toute nouvelle version commence par son document de périmètre. Si une demande en sort, signale-le avant d’agir.
+1. **Ne développe que le périmètre de la version en cours.** Fonctionnalités actuelles : `docs/v1.3.md`, `docs/v1.1.md` et `docs/v1.4.md` ; interface : `docs/design.md` (V1.3.1). Toute nouvelle version commence par son document de périmètre. Si une demande en sort, signale-le avant d’agir.
 2. **L’application lit uniquement la base Supabase.** Elle n’appelle jamais d’API externe (Ticketmaster ou autre). Seul le backend (fonctions Supabase, tâches planifiées) appelle les sources externes, à partir de la V1.1.
 3. **Aucun secret dans le code ni dans Git.** Les variables d’environnement vont dans `.env` (ignoré par Git), avec un `.env.example` à jour. L’application ne contient que l’URL Supabase et la clé publique (anon / publishable), jamais la clé `service_role`.
 4. **Row Level Security activée sur toutes les tables.** Catalogue (genres, villes, salles, artistes, événements) : lecture publique seule, aucune écriture depuis l’application. Tables utilisateur (V1.3) : un utilisateur connecté ne lit et n’écrit **que ses propres lignes** (`user_id = auth.uid()`), jamais celles des autres.
