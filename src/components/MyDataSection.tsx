@@ -61,7 +61,7 @@ export function MyDataSection({ onShareStateChange }: MyDataSectionProps) {
   const confirmDelete = () =>
     Alert.alert(
       'Supprimer ton compte ?',
-      'Ton compte, tes artistes suivis, tes envies et tes favoris seront définitivement effacés. Cette action est irréversible.',
+      'Ton compte, tes artistes suivis, ton agenda, ton historique et tes favoris seront définitivement effacés. Les concerts que tu as ajoutés et que d’autres membres ont dans leur historique restent, sans lien avec toi. Cette action est irréversible.',
       [
         { text: 'Annuler', style: 'cancel' },
         { text: 'Supprimer', style: 'destructive', onPress: () => void deleteAccount() },
@@ -71,7 +71,7 @@ export function MyDataSection({ onShareStateChange }: MyDataSectionProps) {
   return (
     <DetailSection title="Mes données">
       <Text style={styles.help}>
-        Récupère une copie lisible de tes données (e-mail, artistes suivis, envies, favoris).
+        Récupère une copie lisible de tes données (e-mail, artistes suivis, agenda, historique, concerts ajoutés, favoris, notifications).
       </Text>
       <View style={styles.action}>
         <SecondaryButton

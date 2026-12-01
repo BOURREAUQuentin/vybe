@@ -13,7 +13,7 @@ type ExportAccount = { email: string | null; createdAt: string | null };
  * (même si un concert a été retiré du catalogue entre-temps).
  */
 export async function collectMyData(account: ExportAccount) {
-  const [follows, events, cities, venues, genres, settings, devices, notifications] = await Promise.all([
+  const [follows, events, cities, venues, genres, settings, devices, notifications, contributions] = await Promise.all([
     supabase.from('user_artist_follows').select('artist_id, created_at, artist:artists ( name )'),
     supabase
       .from('user_events')
@@ -35,6 +35,13 @@ export async function collectMyData(account: ExportAccount) {
       .from('notification_log')
       .select('kind, detail, status, title, body, sent_at, created_at, event_id, event:events ( name )')
       .order('created_at', { ascending: false }),
+    // Concerts, artistes, salles et villes ajoutés par moi (V1.5).
+    supabase
+      .from('user_contributions')
+      .select(
+        'kind, created_at, event:events ( name, starts_at ), artist:artists ( name ), venue:venues ( name ), city:cities ( name )',
+      )
+      .order('created_at', { ascending: false }),
   ]);
 
   const error =
@@ -45,7 +52,8 @@ export async function collectMyData(account: ExportAccount) {
     genres.error ??
     settings.error ??
     devices.error ??
-    notifications.error;
+    notifications.error ??
+    contributions.error;
   if (error) throw new Error(error.message);
 
   return {
@@ -98,6 +106,13 @@ export async function collectMyData(account: ExportAccount) {
       token: maskToken(row.token),
       registeredAt: row.created_at,
       lastUpdatedAt: row.updated_at,
+    })),
+    // V1.5 : ce que j'ai ajouté à Vybe (visible des autres membres, sans lien avec moi).
+    addedByMe: (contributions.data ?? []).map((row) => ({
+      kind: row.kind,
+      name: row.event?.name ?? row.artist?.name ?? row.venue?.name ?? row.city?.name ?? null,
+      concertDate: row.event?.starts_at ?? null,
+      addedAt: row.created_at,
     })),
     notifications: (notifications.data ?? []).map((row) => ({
       kind: row.kind,

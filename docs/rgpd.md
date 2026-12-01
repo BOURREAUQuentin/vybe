@@ -1,6 +1,6 @@
 # Vybe — RGPD : registre des traitements et procédures
 
-Version : V1.4 (notifications ; compte et favoris depuis la V1.3). Référence : cahier des charges, section 10.
+Version : V1.5 (agenda, historique et concerts ajoutés ; notifications depuis la V1.4 ; compte et favoris depuis la V1.3). Référence : cahier des charges, section 10.
 Document de travail pour un projet personnel : **il ne remplace pas un avis juridique** et doit être relu (voir « À valider » en fin de document) avant toute diffusion publique.
 
 ## Responsable du traitement
@@ -13,7 +13,8 @@ Quentin Bourreau, à titre personnel — contact : `vybe.infos@gmail.com`.
 |---|---|---|---|---|---|
 | Compte utilisateur | Adresse e-mail, date de création, session | Créer le compte, se connecter (code à usage unique) | Exécution du service demandé | Tant que le compte existe ; effacement immédiat à la suppression | Supabase (hébergement, UE – Paris), Brevo (envoi du code) |
 | Suivi d’artistes | Artistes suivis | Onglet « Mes artistes », leurs prochains concerts | Exécution du service demandé | Idem compte | Supabase |
-| Liste d’envies | Concerts enregistrés (statut) | Onglet « Envies » | Exécution du service demandé | Idem compte | Supabase |
+| Agenda et historique (V1.5) | Concerts enregistrés avec un statut : envie, j’y vais, j’y étais | Onglets Agenda et Historique, rappels, « Tu y étais ? » | Exécution du service demandé | Idem compte | Supabase |
+| Concerts ajoutés par un membre (V1.5) | Lien entre le compte et ce qu’il a saisi (concert, artiste, salle, ville) dans `user_contributions` | Permettre à l’auteur de corriger ou supprimer sa saisie ; limite de 30 ajouts par jour (abus) | Exécution du service demandé ; intérêt légitime (prévention des abus) | Idem compte ; le lien est effacé avec le compte. Le **contenu** saisi (artiste, date, lieu, sans donnée personnelle) reste s’il est dans l’historique d’autres membres, sinon il est supprimé | Supabase ; le contenu est visible des autres membres **sans aucune information sur l’auteur** |
 | Préférences | Villes favorites (ville principale, rayon), salles favorites, genres préférés | Personnalisation (« Près de chez toi ») | Exécution du service demandé | Idem compte | Supabase |
 | Localisation ponctuelle | Position approximative (~1 km), non enregistrée | Concerts proches, à la demande | Demande explicite de l’utilisateur (« Me localiser ») | Non conservée (mémoire de l’app le temps de la session) | Transmise à Supabase dans la requête de filtrage, non enregistrée |
 | Notifications (V1.4) | Jeton de notification du téléphone (Expo) et plateforme ; réglages par type ; journal des notifications (type, concert, texte, date d’envoi, état) | Prévenir des nouveaux concerts des artistes suivis, des villes et salles favorites, et des changements des envies ; éviter tout doublon | **Consentement** : « Activer » dans l’app (choix gardé sur le téléphone) **et** autorisation du système ; retrait à tout moment (Profil › Notifications, réglages du téléphone) | Jeton : jusqu’à la déconnexion, la désactivation, la désinstallation (jeton refusé par Expo → supprimé) ou la suppression du compte ; journal : 30 jours ; réglages : idem compte | Supabase ; **Expo** (650 Industries, États-Unis : envoi) ; **Google** (Firebase Cloud Messaging : livraison Android) ; Apple (APNs, iPhone, plus tard) — reçoivent le jeton et le texte (artiste, ville, salle, date), jamais l’e-mail ni l’identifiant du compte |
@@ -29,9 +30,9 @@ Aucun outil d’analyse, de publicité ou de suivi des plantages. Aucune revente
 
 | Droit | Comment |
 |---|---|
-| Accès, portabilité | Profil › Mes données › « Exporter mes données » (texte JSON via le menu de partage) |
+| Accès, portabilité | Profil › Mes données › « Exporter mes données » (texte JSON via le menu de partage) : compte, artistes suivis, agenda et historique (statuts), concerts ajoutés, favoris, notifications |
 | Rectification | Dans l’application (Profil, fiches artiste, concert, salle) |
-| Effacement | Profil › Mes données › « Supprimer mon compte » (fonction `delete_my_account()`, suppression en cascade de toutes les lignes du compte) |
+| Effacement | Profil › Mes données › « Supprimer mon compte » (fonction `delete_my_account()`, suppression en cascade de toutes les lignes du compte, puis des concerts ajoutés que personne d’autre n’a) ; un concert ajouté se supprime aussi depuis sa fiche tant que personne d’autre ne l’a |
 | Retrait du consentement (notifications) | Profil › Notifications › « Désactiver sur ce téléphone » (jeton supprimé) ou réglages du téléphone ; choix par type |
 | Opposition, limitation, autre demande | E-mail à `vybe.infos@gmail.com` |
 | Réclamation | CNIL (cnil.fr) |
@@ -53,6 +54,7 @@ Aucun outil d’analyse, de publicité ou de suivi des plantages. Aucune revente
 ## Mesures de sécurité en place
 
 - Notifications : jetons, réglages et journal protégés par RLS (chacun ses lignes ; journal en lecture seule pour l’app) ; enregistrement d’un jeton uniquement par `register_push_token` ; tables et fonctions d’envoi réservées au serveur ; clé Firebase (FCM V1) gardée chez Expo, jamais dans le projet ni dans Git (tests : `supabase/tests/user-data-rls.sql`, `supabase/tests/notifications-queue.sql`).
+- Concerts ajoutés (V1.5) : écriture du catalogue uniquement par `add_past_concert` / `update_my_concert` / `delete_my_concert` (contrôles en base) ; auteur invisible des autres (RLS sur `user_contributions`) ; tests : `supabase/tests/history.sql`.
 - Row Level Security sur toutes les tables : chaque utilisateur ne lit et n’écrit que ses propres lignes ; le catalogue est en lecture seule (test automatique : `supabase/tests/user-data-rls.sql`).
 - Connexion sans mot de passe (code à usage unique) ; aucune clé secrète dans l’application ni dans Git (clé SMTP Brevo uniquement dans Supabase).
 - Échanges chiffrés (HTTPS).
