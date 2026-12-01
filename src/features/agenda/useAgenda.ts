@@ -19,6 +19,7 @@ export const agendaKeys = {
   all: (userId: string | null) => ['me', userId, 'events'] as const,
   statuses: (userId: string | null) => ['me', userId, 'events', 'statuses'] as const,
   list: (userId: string | null) => ['me', userId, 'events', 'agenda'] as const,
+  history: (userId: string | null) => ['me', userId, 'events', 'history'] as const,
 };
 
 type Statuses = Record<string, EventStatus>;
@@ -68,12 +69,17 @@ export function useAgenda() {
   });
 }
 
-/** Mise à jour immédiate des statuts, puis retour à l'état précédent en cas d'échec. */
-function useStatusMutation<V extends { eventId: string }>(
+type ListName = 'list' | 'history';
+
+/**
+ * Mise à jour immédiate des statuts, puis retour à l'état précédent en cas d'échec.
+ * reloadLists : listes à recharger ensuite (agenda, historique).
+ */
+export function useStatusMutation<V extends { eventId: string }>(
   mutationFn: (variables: V) => Promise<void>,
   nextStatus: (variables: V, current: EventStatus | undefined) => EventStatus | null,
   suggestWhen: (variables: V) => boolean,
-  reloadList: (variables: V) => boolean,
+  reloadLists: (variables: V) => ListName[],
 ) {
   const { userId } = useAuth();
   const queryClient = useQueryClient();
@@ -101,7 +107,9 @@ function useStatusMutation<V extends { eventId: string }>(
     },
     onSettled: (_data, _error, variables) => {
       void queryClient.invalidateQueries({ queryKey: key });
-      if (reloadList(variables)) void queryClient.invalidateQueries({ queryKey: agendaKeys.list(userId) });
+      for (const list of reloadLists(variables)) {
+        void queryClient.invalidateQueries({ queryKey: agendaKeys[list](userId) });
+      }
     },
   });
 }
@@ -118,7 +126,7 @@ export function useToggleWishlist() {
     ({ eventId, add }) => (add ? addToAgenda(eventId) : removeFromAgenda(eventId)),
     ({ add }, current) => (add ? (current ?? 'wishlist') : current === 'attended' ? 'attended' : null),
     ({ add }) => add,
-    ({ add }) => add,
+    ({ add }) => (add ? ['list'] : []),
   );
 }
 
@@ -128,7 +136,7 @@ export function useSetGoing() {
     ({ eventId, going }) => setGoing(eventId, going),
     ({ going }) => (going ? 'going' : 'wishlist'),
     ({ going }) => going,
-    () => true,
+    () => ['list'],
   );
 }
 

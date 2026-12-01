@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AttendedPrompt } from '@/components/AttendedPrompt';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { HeartButton } from '@/components/HeartButton';
@@ -29,6 +30,8 @@ import { describeEvent } from '@/features/events/eventView';
 import { getLineupLabels } from '@/features/events/lineup';
 import type { AgendaStatus } from '@/features/agenda/api';
 import { useAgenda, useAgendaMarks, useSetGoing, useToggleWishlist } from '@/features/agenda/useAgenda';
+import { useSetAttended } from '@/features/history/useHistory';
+import { haptics } from '@/lib/haptics';
 import { useTabBarSpace } from '@/lib/useTabBarSpace';
 import { useTabScrollToTop } from '@/lib/useTabScrollToTop';
 import { colors, fonts, fontSizes, spacing } from '@/theme/tokens';
@@ -43,7 +46,7 @@ type AgendaSection = MonthSection & {
 };
 
 // Onglet « Agenda » (V1.5, ex-« Envies » de la V1.3) : « J'y vais » puis « Envies » à venir, par
-// mois, puis les concerts déjà passés (la confirmation « Tu y étais ? » arrive à l'étape 5).
+// mois, puis les concerts déjà passés, avec « Tu y étais ? » (Oui → historique, Non → retiré).
 export default function AgendaScreen() {
   const { userId, isRestoring } = useAuth();
 
@@ -92,6 +95,7 @@ function AgendaContent() {
   const markOf = useAgendaMarks();
   const toggle = useToggleWishlist();
   const setGoing = useSetGoing();
+  const setAttended = useSetAttended();
   const bottomSpace = useTabBarSpace();
   // Re-toucher l'onglet Agenda remonte la liste tout en haut.
   const listRef = useRef<SectionList<EventListItem, AgendaSection>>(null);
@@ -143,6 +147,16 @@ function AgendaContent() {
     const onError = () => Alert.alert('Concert non remis', 'Vérifie ta connexion internet et réessaie.');
     if (previous === 'going') setGoing.mutate({ eventId, going: true }, { onError });
     else toggle.mutate({ eventId, add: true }, { onError });
+  };
+
+  // « Tu y étais ? » → Oui : le concert part dans l'historique (et quitte l'agenda).
+  const confirmAttended = (eventId: string) => {
+    haptics.success();
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setAttended.mutate(
+      { eventId, attended: true },
+      { onError: () => Alert.alert('Concert non ajouté à ton historique', 'Vérifie ta connexion internet et réessaie.') },
+    );
   };
 
   // Concerts affichés : dans l'agenda, ou retirés depuis cet onglet il y a moins de 4 s.
@@ -219,6 +233,14 @@ function AgendaContent() {
                 />
               }
             />
+            {/* Concert passé (sauf annulé) : on demande s'il a eu lieu pour toi (V1.5). */}
+            {section.past && item.status !== 'cancelled' ? (
+              <AttendedPrompt
+                title={getLineupLabels(item.name, item.lineup).title}
+                onYes={() => confirmAttended(item.id)}
+                onNo={() => remove(item.id)}
+              />
+            ) : null}
           </View>
         )
       }

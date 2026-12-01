@@ -91,7 +91,7 @@ export function Ticket({ view, onPress, mark = null, note, action }: TicketProps
         ) : null}
         <View style={styles.footer}>
           <Text style={styles.time}>{view.time}</Text>
-          {mark ? <WishChip going={mark === 'going'} /> : null}
+          {mark ? <WishChip kind={mark} /> : null}
           <StatusChip status={view.status} />
         </View>
       </View>

@@ -2,11 +2,17 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts, fontSizes, radius, spacing } from '@/theme/tokens';
 
-// Pastille blanche « ♥ Envie » (concert dans l'agenda) ou « ✓ J'y vais » (V1.5) : billets, fiche.
-export function WishChip({ going = false }: { going?: boolean }) {
+const LABELS = {
+  wishlist: '♥ Envie',
+  going: '✓ J’y vais',
+  attended: '✓ J’y étais',
+} as const;
+
+// Pastille blanche de ton statut (billets, fiche) : « ♥ Envie », « ✓ J'y vais » ou « ✓ J'y étais » (V1.5).
+export function WishChip({ kind = 'wishlist' }: { kind?: keyof typeof LABELS }) {
   return (
     <View style={styles.chip}>
-      <Text style={styles.text}>{going ? '✓ J’y vais' : '♥ Envie'}</Text>
+      <Text style={styles.text}>{LABELS[kind]}</Text>
     </View>
   );
 }
