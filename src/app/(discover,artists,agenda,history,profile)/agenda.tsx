@@ -36,8 +36,9 @@ const UNDO_DELAY_MS = 4000;
 
 type WishlistSection = MonthSection & { past?: boolean };
 
-// Onglet « Envies » (V1.3) : concerts enregistrés, à venir puis déjà passés.
-export default function WishlistScreen() {
+// Onglet « Agenda » (V1.5, ex-« Envies » de la V1.3) : pour l'instant les envies, à venir puis
+// déjà passées ; « J'y vais » arrive à l'étape 4.
+export default function AgendaScreen() {
   const { userId, isRestoring } = useAuth();
 
   let body;
@@ -61,7 +62,7 @@ export default function WishlistScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScreenHeader title="Mes envies" />
+      <ScreenHeader title="Agenda" />
       {body}
     </SafeAreaView>
   );

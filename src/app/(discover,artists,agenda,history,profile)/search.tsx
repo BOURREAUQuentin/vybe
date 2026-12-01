@@ -1,4 +1,4 @@
-import { useRouter, useSegments } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -10,7 +10,6 @@ import { CityTile } from '@/components/CityTile';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { LinkRow } from '@/components/LinkRow';
-import { ScreenHeader } from '@/components/ScreenHeader';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { SearchField } from '@/components/SearchField';
 import { SectionTitle } from '@/components/SectionTitle';
@@ -51,8 +50,8 @@ const sectionTitle = (title: string, total: number) => (total > SEARCH_LIST_FIRS
 // Onglet Recherche (direction Hybride) : suggestions avant de taper, puis artistes, concerts
 // (en billets), salles et villes trouvés dans la base.
 export default function SearchScreen() {
-  // Écran d'accueil de l'onglet Recherche, ou poussé depuis un autre onglet (Mes salles).
-  const isTabRoot = useSegments()[0] === '(search)';
+  // V1.5 : plus un onglet ; toujours ouverte par-dessus un onglet (bouton de Découvrir,
+  // « Chercher une salle »…), sous la barre de navigation (retour, titre « Recherche »).
   const [text, setText] = useState('');
   const query = useDebouncedValue(text, DEBOUNCE_MS).trim();
   const isActive = query.length >= MIN_QUERY_LENGTH;
@@ -94,11 +93,11 @@ export default function SearchScreen() {
   }
 
   return (
-    // Ouverte depuis un autre onglet, la barre de navigation (retour, titre) gère déjà le haut.
-    <SafeAreaView style={styles.container} edges={isTabRoot ? ['top'] : []}>
-      {isTabRoot ? <ScreenHeader title="Recherche" /> : null}
+    // La barre de navigation (retour, titre) gère déjà le haut de l'écran.
+    <SafeAreaView style={styles.container} edges={[]}>
       <View style={styles.field}>
-        <SearchField value={text} onChangeText={setText} />
+        {/* Clavier ouvert d'emblée : on vient ici pour taper. */}
+        <SearchField value={text} onChangeText={setText} autoFocus />
       </View>
       {body}
     </SafeAreaView>
@@ -110,7 +109,7 @@ export default function SearchScreen() {
 function Suggestions() {
   const router = useRouter();
   const bottomSpace = useTabBarSpace();
-  // Re-toucher l'onglet Recherche remonte la page tout en haut.
+  // Re-toucher l'onglet en cours referme la recherche (retour à l'accueil de l'onglet) ; sinon, remonte en haut.
   const scrollRef = useRef<ScrollViewInstance>(null);
   useTabScrollToTop(() => scrollRef.current?.scrollTo({ y: 0, animated: true }));
   // Classements calculés sur tout le catalogue, côté base (V1.1).

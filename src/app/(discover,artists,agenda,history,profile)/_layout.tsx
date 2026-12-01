@@ -10,20 +10,20 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 
 // Écran d'accueil de chaque onglet (groupe). Sans ce réglage, Expo Router ouvrirait
 // l'écran « index » (Découvrir) dans tous les onglets. Les clés sont les noms des groupes
-// sans parenthèses : « (search) » → search, etc.
+// sans parenthèses : « (agenda) » → agenda, etc. (V1.5 : cinq onglets cibles du cahier des charges).
 const ROOT_SCREENS = {
   discover: 'index',
-  search: 'search',
   artists: 'my-artists',
-  wishlist: 'wishlist',
+  agenda: 'agenda',
+  history: 'history',
   profile: 'profile',
 } as const;
 
 export const unstable_settings = {
   anchor: ROOT_SCREENS.discover,
-  search: { anchor: ROOT_SCREENS.search },
   artists: { anchor: ROOT_SCREENS.artists },
-  wishlist: { anchor: ROOT_SCREENS.wishlist },
+  agenda: { anchor: ROOT_SCREENS.agenda },
+  history: { anchor: ROOT_SCREENS.history },
   profile: { anchor: ROOT_SCREENS.profile },
 };
 
@@ -37,7 +37,7 @@ function rootScreenFor(segment: string): string {
   return group in ROOT_SCREENS ? ROOT_SCREENS[group as keyof typeof ROOT_SCREENS] : 'index';
 }
 
-// Pile de navigation partagée par les 5 onglets : les écrans poussés (fiches, « Concerts »,
+// Pile de navigation partagée par les 5 onglets (Découvrir, Artistes, Agenda, Historique, Profil) : les écrans poussés (fiches, « Concerts »,
 // Infos, connexion) s'ouvrent dans l'onglet en cours, avec la barre d'onglets visible.
 export default function SharedStackLayout({ segment }: SharedStackLayoutProps) {
   // Le premier écran déclaré est l'écran d'accueil de l'onglet.
@@ -67,9 +67,9 @@ export default function SharedStackLayout({ segment }: SharedStackLayoutProps) {
       <Stack.Screen name="favorite-cities" options={{ title: 'Mes villes' }} />
       <Stack.Screen name="favorite-venues" options={{ title: 'Mes salles' }} />
       <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
-      {/* Recherche ouverte depuis un autre onglet (« Chercher une salle » dans Mes salles) :
-          barre avec retour et titre ; dans l'onglet Recherche, c'est l'écran d'accueil (sans barre). */}
-      {rootScreen !== ROOT_SCREENS.search ? <Stack.Screen name="search" options={{ title: 'Recherche' }} /> : null}
+      {/* Recherche (V1.5 : plus un onglet) : ouverte depuis le bouton de Découvrir ou « Chercher une
+          salle », par-dessus l'onglet en cours, avec retour et titre. */}
+      <Stack.Screen name="search" options={{ title: 'Recherche' }} />
       {/* Connexion (V1.3) : fenêtre modale par-dessus l'onglet en cours. */}
       <Stack.Screen name="sign-in" options={{ title: '', presentation: 'modal' }} />
       {/* Onboarding « Suis quelques artistes » (V1.3) : modale aussi. */}

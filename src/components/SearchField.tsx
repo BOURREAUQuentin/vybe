@@ -17,6 +17,8 @@ type SearchFieldProps = {
   value: string;
   onChangeText: (text: string) => void;
   placeholder?: string;
+  /** Ouvre le clavier dès l'affichage (page de recherche). */
+  autoFocus?: boolean;
 };
 
 // Champ de recherche en forme de pilule : icône loupe, saisie, bouton ⓧ pour effacer.
@@ -24,6 +26,7 @@ export function SearchField({
   value,
   onChangeText,
   placeholder = 'Artiste, concert, ville…',
+  autoFocus = false,
 }: SearchFieldProps) {
   return (
     <View style={styles.field}>
@@ -45,6 +48,7 @@ export function SearchField({
         autoCorrect={false}
         clearButtonMode="never"
         maxLength={100}
+        autoFocus={autoFocus}
       />
       {value.length > 0 ? (
         <Pressable

@@ -19,6 +19,7 @@ import { MonthHeader } from '@/components/MonthHeader';
 import { NearbySection } from '@/components/NearbySection';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SecondaryButton } from '@/components/SecondaryButton';
+import { SearchLauncher } from '@/components/SearchLauncher';
 import { SectionTitle } from '@/components/SectionTitle';
 import { Ticket } from '@/components/Ticket';
 import type { CityCount, GenreCount } from '@/features/discover/api';
@@ -86,18 +87,25 @@ export default function DiscoverScreen() {
   const isWished = (id: string) => wishIds?.includes(id) ?? false;
   const openConcert = (id: string) => router.push({ pathname: '/concert/[id]', params: { id } });
   const openInfos = () => router.push('/infos');
+  const openSearch = () => router.push('/search');
 
+  // V1.5 : la recherche n'est plus un onglet ; son bouton est en haut de Découvrir.
   const plainHeader = (
-    <ScreenHeader
-      title="Découvrir"
-      action={
-        <IconButton
-          icon={{ ios: 'info.circle', android: 'info' }}
-          accessibilityLabel="Informations"
-          onPress={openInfos}
-        />
-      }
-    />
+    <>
+      <ScreenHeader
+        title="Découvrir"
+        action={
+          <IconButton
+            icon={{ ios: 'info.circle', android: 'info' }}
+            accessibilityLabel="Informations"
+            onPress={openInfos}
+          />
+        }
+      />
+      <View style={styles.searchRow}>
+        <SearchLauncher onPress={openSearch} />
+      </View>
+    </>
   );
 
   // Premier chargement : squelette (sous la barre d'état, comme le grand visuel) ou erreur.
@@ -153,7 +161,9 @@ export default function DiscoverScreen() {
         isWished={isWished(heroEvent.id)}
         onPress={() => openConcert(heroEvent.id)}
       />
-      <View style={[styles.infos, { top: insets.top + spacing.xs }]}>
+      {/* Sur le grand visuel : bouton de recherche (verre) et Infos, en haut. */}
+      <View style={[styles.topBar, { top: insets.top + spacing.xs }]}>
+        <SearchLauncher onPress={openSearch} onPhoto />
         <GlassIconButton
           icon={{ ios: 'info.circle', android: 'info' }}
           accessibilityLabel="Informations"
@@ -216,7 +226,20 @@ export default function DiscoverScreen() {
           ) : undefined
         }
       />
-      {heroEvent ? <GlassHeader title="Découvrir" scrollY={scrollY} top={insets.top} /> : null}
+      {/* Barre en verre fixe une fois le grand visuel dépassé, avec la loupe : la recherche reste
+          à un toucher pendant tout le défilement (V1.5). */}
+      {heroEvent ? (
+        <GlassHeader
+          title="Découvrir"
+          scrollY={scrollY}
+          top={insets.top}
+          action={{
+            icon: { ios: 'magnifyingglass', android: 'search' },
+            accessibilityLabel: 'Rechercher un artiste, un concert ou une ville',
+            onPress: openSearch,
+          }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -406,9 +429,18 @@ const styles = StyleSheet.create({
   emptyScroll: {
     flexGrow: 1,
   },
-  infos: {
+  topBar: {
     position: 'absolute',
+    left: spacing.md,
     right: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  searchRow: {
+    flexDirection: 'row',
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
   },
   topSections: {
     gap: spacing.lg,

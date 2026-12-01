@@ -21,7 +21,7 @@ import { queryClient } from '@/lib/queryClient';
 import { colors } from '@/theme/tokens';
 
 // Onglet ouvert au démarrage. Sans ce réglage, Expo Router départage les groupes
-// « (discover) » et « (search) » par la longueur de leur nom et ouvrait Recherche.
+// les groupes par la longueur de leur nom et pouvait ouvrir un autre onglet.
 export const unstable_settings = {
   anchor: '(discover)',
 };
@@ -86,18 +86,18 @@ export default function RootLayout() {
                 <NativeTabs.Trigger.Icon sf="sparkles" md="explore" />
                 <NativeTabs.Trigger.Label>Découvrir</NativeTabs.Trigger.Label>
               </NativeTabs.Trigger>
-              <NativeTabs.Trigger name="(search)">
-                <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
-                <NativeTabs.Trigger.Label>Recherche</NativeTabs.Trigger.Label>
-              </NativeTabs.Trigger>
               {/* V1.3 : onglets du compte (consultables sans compte, avec une invitation à se connecter). */}
               <NativeTabs.Trigger name="(artists)">
                 <NativeTabs.Trigger.Icon sf="person.2" md="group" />
                 <NativeTabs.Trigger.Label>Artistes</NativeTabs.Trigger.Label>
               </NativeTabs.Trigger>
-              <NativeTabs.Trigger name="(wishlist)">
-                <NativeTabs.Trigger.Icon sf="heart" md="favorite" />
-                <NativeTabs.Trigger.Label>Envies</NativeTabs.Trigger.Label>
+              <NativeTabs.Trigger name="(agenda)">
+                <NativeTabs.Trigger.Icon sf="calendar" md="calendar_month" />
+                <NativeTabs.Trigger.Label>Agenda</NativeTabs.Trigger.Label>
+              </NativeTabs.Trigger>
+              <NativeTabs.Trigger name="(history)">
+                <NativeTabs.Trigger.Icon sf="clock.arrow.circlepath" md="history" />
+                <NativeTabs.Trigger.Label>Historique</NativeTabs.Trigger.Label>
               </NativeTabs.Trigger>
               <NativeTabs.Trigger name="(profile)">
                 <NativeTabs.Trigger.Icon sf="person.crop.circle" md="account_circle" />

@@ -13,7 +13,7 @@ const CITY_CONCERTS = new RegExp(`^/concerts\\?city=(${UUID})$`, 'i');
 
 const LISTS: Record<string, Href> = {
   '/my-artists': '/(artists)/my-artists',
-  '/wishlist': '/(wishlist)/wishlist',
+  '/wishlist': '/(agenda)/agenda', // V1.5 : les envies sont dans l'onglet Agenda
   '/favorite-cities': '/(profile)/favorite-cities',
   '/favorite-venues': '/(profile)/favorite-venues',
 };
