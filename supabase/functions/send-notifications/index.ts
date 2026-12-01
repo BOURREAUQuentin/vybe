@@ -168,7 +168,13 @@ Deno.serve(async (request) => {
 
   if (!summary.sendHour) return finish(summary);
 
-  // 2. Lot à envoyer.
+  // 2. Rappels du jour (V1.5) : J-7, J-1 et « Tu y étais ? », inscrits juste avant l'envoi.
+  if (!dryRun) {
+    const { error } = await db.rpc('queue_reminders', { p_now: now.toISOString() });
+    if (error) summary.errors.push(`Rappels : ${error.message}`);
+  }
+
+  // 3. Lot à envoyer.
   const { data: batch, error: batchError } = await db.rpc('notification_batch', { p_now: now.toISOString() });
   if (batchError) {
     summary.errors.push(`Lot : ${batchError.message}`);

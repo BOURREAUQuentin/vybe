@@ -109,8 +109,31 @@ test('envies : le changement le plus important l’emporte ; regroupement', () =
     pending({ kind: 'wishlist_change', detail: 'status:on_sale' }),
     pending({ kind: 'wishlist_change', headliner: 'Ninho', detail: 'date:2027-04-01T19:00Z' }),
   ]);
-  assert.equal(many.title, '2 changements sur tes envies');
+  assert.equal(many.title, '2 changements dans ton agenda');
   assert.equal(many.body, 'Josman (billetterie ouverte) et Ninho (nouvelle date)');
+  assert.equal(many.url, '/wishlist');
+});
+
+test('rappels : demain, dans une semaine, « Tu y étais ? », et regroupement', () => {
+  const [tomorrow] = buildMessages([pending({ kind: 'reminder', detail: 'j1', event_id: 'ev-9' })]);
+  assert.equal(tomorrow.title, 'C’est demain : Josman');
+  assert.equal(tomorrow.body, 'ven. 12 mars · 20h00 · Stereolux');
+  assert.equal(tomorrow.url, '/concert/ev-9');
+
+  const [week] = buildMessages([pending({ kind: 'reminder', detail: 'j7' })]);
+  assert.equal(week.title, 'Dans une semaine : Josman');
+
+  const [confirm] = buildMessages([pending({ kind: 'reminder', detail: 'confirm' })]);
+  assert.equal(confirm.title, 'Tu y étais ? Josman');
+  assert.equal(confirm.url, '/wishlist');
+
+  const [many] = buildMessages([
+    pending({ kind: 'reminder', detail: 'j7', headliner: 'SCH' }),
+    pending({ kind: 'reminder', detail: 'confirm', headliner: 'Ninho' }),
+    pending({ kind: 'reminder', detail: 'j1' }),
+  ]);
+  assert.equal(many.title, '3 rappels');
+  assert.equal(many.body, 'Demain : Josman · Ninho, tu y étais ? · Dans 7 jours : SCH');
   assert.equal(many.url, '/wishlist');
 });
 

@@ -757,6 +757,7 @@ export type Database = {
           favorite_venue: boolean
           followed_artist: boolean
           id: string
+          reminder: boolean
           updated_at: string
           user_id: string
           wishlist_change: boolean
@@ -768,6 +769,7 @@ export type Database = {
           favorite_venue?: boolean
           followed_artist?: boolean
           id?: string
+          reminder?: boolean
           updated_at?: string
           user_id?: string
           wishlist_change?: boolean
@@ -778,6 +780,7 @@ export type Database = {
           favorite_venue?: boolean
           followed_artist?: boolean
           id?: string
+          reminder?: boolean
           updated_at?: string
           user_id?: string
           wishlist_change?: boolean
@@ -1106,6 +1109,7 @@ export type Database = {
         Args: { p_now?: string; p_since: string }
         Returns: Json
       }
+      queue_reminders: { Args: { p_now?: string }; Returns: Json }
       register_push_token: {
         Args: { p_platform: string; p_token: string }
         Returns: undefined
@@ -1387,6 +1391,7 @@ export type Database = {
         | "favorite_city"
         | "favorite_venue"
         | "wishlist_change"
+        | "reminder"
       notification_status: "pending" | "sent" | "failed" | "skipped"
       user_event_status: "wishlist" | "going" | "attended"
     }
@@ -1532,6 +1537,7 @@ export const Constants = {
         "favorite_city",
         "favorite_venue",
         "wishlist_change",
+        "reminder",
       ],
       notification_status: ["pending", "sent", "failed", "skipped"],
       user_event_status: ["wishlist", "going", "attended"],

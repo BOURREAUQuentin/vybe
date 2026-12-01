@@ -5,7 +5,7 @@
 // fiche ; plusieurs → regroupement (« 3 nouveaux concerts de tes artistes »).
 // Les dates passent par Intl, fiable ici (Deno, Node) — contrairement à l'app sur iPhone (Hermes).
 
-export type NotificationKind = 'followed_artist' | 'favorite_city' | 'favorite_venue' | 'wishlist_change';
+export type NotificationKind = 'followed_artist' | 'favorite_city' | 'favorite_venue' | 'wishlist_change' | 'reminder';
 
 /** Ligne renvoyée par notification_batch. */
 export type PendingNotification = {
@@ -193,8 +193,49 @@ function wishlistChanges(items: PendingNotification[]): Omit<PushMessage, 'userI
     };
   }
   return {
-    title: `${events.length} changements sur tes envies`,
+    title: `${events.length} changements dans ton agenda`,
     body: joinNames(events.map(({ n, change }) => `${artistOf(n)} (${CHANGE_SHORT[change]})`)),
+    url: '/wishlist',
+  };
+}
+
+// Rappels (V1.5) : J-7, J-1 des concerts « J'y vais », et « Tu y étais ? » le lendemain.
+const REMINDER_ORDER = ['j1', 'confirm', 'j7'] as const;
+type Reminder = (typeof REMINDER_ORDER)[number];
+const asReminder = (detail: string): Reminder => (detail === 'j7' || detail === 'confirm' ? detail : 'j1');
+const reminderLine = (n: PendingNotification): string => {
+  const kind = asReminder(n.detail);
+  if (kind === 'confirm') return `${artistOf(n)}, tu y étais ?`;
+  return `${kind === 'j1' ? 'Demain' : 'Dans 7 jours'} : ${artistOf(n)}`;
+};
+const MAX_REMINDER_LINES = 3;
+
+function reminders(items: PendingNotification[]): Omit<PushMessage, 'userId' | 'kind' | 'ids'> {
+  if (items.length === 1) {
+    const n = items[0];
+    const kind = asReminder(n.detail);
+    if (kind === 'confirm') {
+      return {
+        title: `Tu y étais ? ${artistOf(n)}`,
+        body: 'Confirme pour l’ajouter à ton historique.',
+        url: '/wishlist', // Agenda : la question t'y attend (« Déjà passés »)
+      };
+    }
+    return {
+      title: `${kind === 'j1' ? 'C’est demain' : 'Dans une semaine'} : ${artistOf(n)}`,
+      body: withVenue(dateOf(n), n),
+      url: concertUrl(n),
+    };
+  }
+  // Plusieurs : demain d'abord, puis les confirmations, puis dans 7 jours.
+  const sorted = [...items].sort(
+    (a, b) => REMINDER_ORDER.indexOf(asReminder(a.detail)) - REMINDER_ORDER.indexOf(asReminder(b.detail)),
+  );
+  const lines = sorted.slice(0, MAX_REMINDER_LINES).map(reminderLine);
+  const rest = sorted.length - lines.length;
+  return {
+    title: `${items.length} rappels`,
+    body: [...lines, ...(rest > 0 ? [`+ ${rest}`] : [])].join(' · '),
     url: '/wishlist',
   };
 }
@@ -204,6 +245,7 @@ const BUILDERS: Record<NotificationKind, (items: PendingNotification[]) => Omit<
   favorite_venue: newConcertsInVenues,
   favorite_city: newConcertsInCities,
   wishlist_change: wishlistChanges,
+  reminder: reminders,
 };
 
 /** Regroupe les notifications en attente : un message par personne et par type. */

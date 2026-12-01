@@ -142,6 +142,73 @@ insert into t_results (test, ok) select
   and (select result #>> '{tokens,c0000000-0000-4000-8000-00000000000c,0}' from t_batch) = 'ExponentPushToken[test-c]'
   and (select result #> '{tokens}' ? 'b0000000-0000-4000-8000-00000000000b' from t_batch) = false;
 
+-- ===================== Rappels (V1.5) =====================
+-- F : téléphone ; « j'y vais » dans 7 jours, demain, et hier (pas encore répondu) ; une simple envie demain.
+-- G : téléphone, rappels désactivés ; « j'y vais » demain.
+insert into auth.users (id, email, aud, role) values
+  ('f0000000-0000-4000-8000-00000000000f', 'notif-f@example.invalid', 'authenticated', 'authenticated'),
+  ('90000000-0000-4000-8000-000000000009', 'notif-g@example.invalid', 'authenticated', 'authenticated');
+insert into public.user_push_tokens (user_id, token, platform) values
+  ('f0000000-0000-4000-8000-00000000000f', 'ExponentPushToken[test-f]', 'android'),
+  ('90000000-0000-4000-8000-000000000009', 'ExponentPushToken[test-g]', 'android');
+insert into public.user_notification_settings (user_id, reminder) values ('90000000-0000-4000-8000-000000000009', false);
+
+create temp table t_day as select (now() at time zone 'Europe/Paris')::date as d;
+insert into public.events (id, name, status, venue_id, starts_at, source, external_id)
+select v.id::uuid, v.name, 'on_sale', '20000000-0000-4000-8000-000000000001',
+       ((select d from t_day) + v.offset_days + time '20:00') at time zone 'Europe/Paris', 'ticketmaster', v.ext
+from (values
+  ('50000000-0000-4000-8000-0000000000a7', 'Rappel J7', 7, 'TEST-REM-J7'),
+  ('50000000-0000-4000-8000-0000000000a1', 'Rappel J1', 1, 'TEST-REM-J1'),
+  ('50000000-0000-4000-8000-0000000000ab', 'Rappel hier', 1, 'TEST-REM-Y'), -- passé à hier plus bas
+  ('50000000-0000-4000-8000-0000000000ac', 'Envie demain', 1, 'TEST-REM-W')
+) as v (id, name, offset_days, ext);
+insert into public.event_artists (event_id, artist_id)
+select id, '30000000-0000-4000-8000-000000000001' from public.events where external_id like 'TEST-REM-%';
+insert into public.user_events (user_id, event_id, status) values
+  ('f0000000-0000-4000-8000-00000000000f', '50000000-0000-4000-8000-0000000000a7', 'going'),
+  ('f0000000-0000-4000-8000-00000000000f', '50000000-0000-4000-8000-0000000000a1', 'going'),
+  ('f0000000-0000-4000-8000-00000000000f', '50000000-0000-4000-8000-0000000000ab', 'going'),
+  ('f0000000-0000-4000-8000-00000000000f', '50000000-0000-4000-8000-0000000000ac', 'wishlist'),
+  ('90000000-0000-4000-8000-000000000009', '50000000-0000-4000-8000-0000000000a1', 'going');
+-- « J'y vais » posé avant le concert, qui a eu lieu hier.
+update public.events set starts_at = ((select d from t_day) - 1 + time '20:00') at time zone 'Europe/Paris', status = 'past'
+where external_id = 'TEST-REM-Y';
+
+select public.queue_reminders(now());
+create temp view t_rem as
+select l.user_id, e.external_id, l.detail, l.status::text as status
+from public.notification_log l join public.events e on e.id = l.event_id
+where l.kind = 'reminder' and e.external_id like 'TEST-REM-%';
+
+insert into t_results (test, ok) select
+  '12a. Rappels de F : J-7, J-1 et « Tu y étais ? » d''hier, aux bons concerts',
+  (select count(*) from t_rem where user_id = 'f0000000-0000-4000-8000-00000000000f') = 3
+  and exists (select 1 from t_rem where external_id = 'TEST-REM-J7' and detail = 'j7')
+  and exists (select 1 from t_rem where external_id = 'TEST-REM-J1' and detail = 'j1')
+  and exists (select 1 from t_rem where external_id = 'TEST-REM-Y' and detail = 'confirm');
+insert into t_results (test, ok) select
+  '12b. Une simple envie ne déclenche aucun rappel ; G (rappels coupés) ne reçoit rien',
+  not exists (select 1 from t_rem where external_id = 'TEST-REM-W')
+  and not exists (select 1 from t_rem where user_id = '90000000-0000-4000-8000-000000000009');
+
+select public.queue_reminders(now());
+insert into t_results (test, ok) select
+  '12c. Relance : aucun rappel en double', (select count(*) from t_rem) = 3;
+
+-- F répond « Oui » à « Tu y étais ? » ; le concert dans 7 jours est annulé.
+update public.user_events set status = 'attended'
+where user_id = 'f0000000-0000-4000-8000-00000000000f' and event_id = '50000000-0000-4000-8000-0000000000ab';
+update public.events set status = 'cancelled' where external_id = 'TEST-REM-J7';
+create temp table t_batch2 as select public.notification_batch(now()) as result;
+insert into t_results (test, ok) select
+  '12d. Lot : confirmation déjà répondue et concert annulé écartés ; rappel de demain envoyé',
+  exists (select 1 from t_rem where external_id = 'TEST-REM-Y' and status = 'skipped')
+  and exists (select 1 from t_rem where external_id = 'TEST-REM-J7' and status = 'skipped')
+  and exists (select 1 from t_batch2, jsonb_array_elements(result -> 'notifications') n
+              where n ->> 'kind' = 'reminder' and n ->> 'detail' = 'j1'
+                and n ->> 'user_id' = 'f0000000-0000-4000-8000-00000000000f');
+
 -- Depuis l'app : aucun accès.
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
@@ -165,6 +232,13 @@ do $$ begin
   insert into t_results (test, ok) values ('11c. App : event_changes illisible', false);
 exception when insufficient_privilege then
   insert into t_results (test, ok) values ('11c. App : event_changes illisible', true);
+end $$;
+
+do $$ begin
+  perform public.queue_reminders(now());
+  insert into t_results (test, ok) values ('11e. App : queue_reminders() refusé', false);
+exception when insufficient_privilege then
+  insert into t_results (test, ok) values ('11e. App : queue_reminders() refusé', true);
 end $$;
 
 do $$ begin

@@ -39,6 +39,11 @@ const SETTINGS: { key: NotificationSettingKey; label: string; description: strin
     label: 'Mon agenda',
     description: 'Un concert où tu vas ou qui te fait envie : billetterie ouverte, report, annulation, nouvelle date.',
   },
+  {
+    key: 'reminder',
+    label: 'Rappels',
+    description: 'Une semaine avant et la veille de tes concerts « J’y vais », puis « Tu y étais ? » le lendemain.',
+  },
 ];
 
 // Profil › Notifications (V1.4) : activation sur ce téléphone et un interrupteur par type.

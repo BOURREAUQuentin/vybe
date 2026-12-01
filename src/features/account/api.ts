@@ -28,7 +28,7 @@ export async function collectMyData(account: ExportAccount) {
     // Notifications (V1.4).
     supabase
       .from('user_notification_settings')
-      .select('followed_artist, favorite_city, favorite_venue, wishlist_change, updated_at')
+      .select('followed_artist, favorite_city, favorite_venue, wishlist_change, reminder, updated_at')
       .maybeSingle(),
     supabase.from('user_push_tokens').select('token, platform, created_at, updated_at'),
     supabase
@@ -89,6 +89,7 @@ export async function collectMyData(account: ExportAccount) {
       newConcertsInFavoriteCities: settings.data?.favorite_city ?? true,
       newConcertsInFavoriteVenues: settings.data?.favorite_venue ?? true,
       wishlistChanges: settings.data?.wishlist_change ?? true,
+      reminders: settings.data?.reminder ?? true,
       updatedAt: settings.data?.updated_at ?? null,
     },
     notificationDevices: (devices.data ?? []).map((row) => ({

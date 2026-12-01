@@ -8,6 +8,8 @@ export type NotificationSettings = {
   favorite_city: boolean;
   favorite_venue: boolean;
   wishlist_change: boolean;
+  /** V1.5 : rappels J-7, J-1 et « Tu y étais ? » des concerts « J'y vais ». */
+  reminder: boolean;
 };
 
 export type NotificationSettingKey = keyof NotificationSettings;
@@ -17,12 +19,13 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   favorite_city: true,
   favorite_venue: true,
   wishlist_change: true,
+  reminder: true,
 };
 
 export async function fetchNotificationSettings(): Promise<NotificationSettings> {
   const { data, error } = await supabase
     .from('user_notification_settings')
-    .select('followed_artist, favorite_city, favorite_venue, wishlist_change')
+    .select('followed_artist, favorite_city, favorite_venue, wishlist_change, reminder')
     .maybeSingle();
   if (error) throw new Error(error.message);
   return data ?? DEFAULT_NOTIFICATION_SETTINGS;
