@@ -28,6 +28,7 @@ export type Database = {
           updated_at: string
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -72,11 +73,13 @@ export type Database = {
           image_credit: string | null
           image_path: string | null
           image_source_url: string | null
+          is_user_created: boolean
           latitude: number | null
           longitude: number | null
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           country_code?: string
           created_at?: string
@@ -84,6 +87,7 @@ export type Database = {
           image_credit?: string | null
           image_path?: string | null
           image_source_url?: string | null
+          is_user_created?: boolean
           latitude?: number | null
           longitude?: number | null
           name: string
@@ -96,6 +100,7 @@ export type Database = {
           image_credit?: string | null
           image_path?: string | null
           image_source_url?: string | null
+          is_user_created?: boolean
           latitude?: number | null
           longitude?: number | null
           name?: string
@@ -112,6 +117,7 @@ export type Database = {
           role: Database["public"]["Enums"]["artist_role"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           artist_id: string
           created_at?: string
@@ -156,6 +162,7 @@ export type Database = {
           old_starts_at: string | null
           old_status: Database["public"]["Enums"]["event_status"] | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           detected_at?: string
@@ -214,6 +221,7 @@ export type Database = {
           venue_id: string | null
           withdrawn_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -295,6 +303,7 @@ export type Database = {
           source: Database["public"]["Enums"]["data_source"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           external_genre: string
@@ -331,6 +340,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -363,6 +373,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -406,7 +417,7 @@ export type Database = {
       notification_runs: {
         Row: {
           created_at: string
-          errors: Json
+          errors: NonNullable<Json>
           failed: number
           finished_at: string | null
           forced: boolean
@@ -420,9 +431,10 @@ export type Database = {
           tokens_removed: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          errors?: Json
+          errors?: NonNullable<Json>
           failed?: number
           finished_at?: string | null
           forced?: boolean
@@ -438,7 +450,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          errors?: Json
+          errors?: NonNullable<Json>
           failed?: number
           finished_at?: string | null
           forced?: boolean
@@ -460,6 +472,7 @@ export type Database = {
           ticket_id: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           ticket_id: string
@@ -475,9 +488,9 @@ export type Database = {
       sync_runs: {
         Row: {
           api_calls: number
-          changes: Json
+          changes: NonNullable<Json>
           created_at: string
-          errors: Json
+          errors: NonNullable<Json>
           events_changed: number
           events_created: number
           events_purged: number
@@ -491,11 +504,12 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           api_calls?: number
-          changes?: Json
+          changes?: NonNullable<Json>
           created_at?: string
-          errors?: Json
+          errors?: NonNullable<Json>
           events_changed?: number
           events_created?: number
           events_purged?: number
@@ -511,9 +525,9 @@ export type Database = {
         }
         Update: {
           api_calls?: number
-          changes?: Json
+          changes?: NonNullable<Json>
           created_at?: string
-          errors?: Json
+          errors?: NonNullable<Json>
           events_changed?: number
           events_created?: number
           events_purged?: number
@@ -537,6 +551,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           artist_id: string
           created_at?: string
@@ -561,6 +576,72 @@ export type Database = {
           },
         ]
       }
+      user_contributions: {
+        Row: {
+          artist_id: string | null
+          city_id: string | null
+          created_at: string
+          event_id: string | null
+          id: string
+          kind: string
+          updated_at: string
+          user_id: string
+          venue_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          artist_id?: string | null
+          city_id?: string | null
+          created_at?: string
+          event_id?: string | null
+          id?: string
+          kind: string
+          updated_at?: string
+          user_id: string
+          venue_id?: string | null
+        }
+        Update: {
+          artist_id?: string | null
+          city_id?: string | null
+          created_at?: string
+          event_id?: string | null
+          id?: string
+          kind?: string
+          updated_at?: string
+          user_id?: string
+          venue_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_contributions_artist_id_fkey"
+            columns: ["artist_id"]
+            isOneToOne: false
+            referencedRelation: "artists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_contributions_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_contributions_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_contributions_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_events: {
         Row: {
           created_at: string
@@ -570,6 +651,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -606,6 +688,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           city_id: string
           created_at?: string
@@ -642,6 +725,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           genre_id: string
@@ -677,6 +761,7 @@ export type Database = {
           user_id: string
           wishlist_change: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           favorite_city?: boolean
@@ -708,6 +793,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -734,6 +820,7 @@ export type Database = {
           user_id: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -774,6 +861,7 @@ export type Database = {
           updated_at: string
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           city_id: string
@@ -819,6 +907,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_past_concert: {
+        Args: {
+          p_artist_id?: string
+          p_artist_name?: string
+          p_city_id?: string
+          p_city_name?: string
+          p_date: string
+          p_venue_id?: string
+          p_venue_name?: string
+        }
+        Returns: Json
+      }
+      can_edit_my_concert: { Args: { p_event_id: string }; Returns: boolean }
       city_event_counts: {
         Args: { p_limit?: number }
         Returns: {
@@ -829,7 +930,12 @@ export type Database = {
           name: string
         }[]
       }
-      delete_my_account: { Args: never; Returns: undefined }
+      clean_name: { Args: { value: string }; Returns: string }
+      delete_my_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      delete_my_concert: { Args: { p_event_id: string }; Returns: undefined }
       discover_featured: {
         Args: { p_genre_slug?: string; p_limit?: number }
         Returns: {
@@ -960,7 +1066,7 @@ export type Database = {
         Returns: Json
       }
       genre_event_counts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           event_count: number
           id: string
@@ -973,11 +1079,29 @@ export type Database = {
         Returns: Json
       }
       is_in_my_wishlist: { Args: { p_event_id: string }; Returns: boolean }
-      my_favorite_city_ids: { Args: never; Returns: string[] }
-      my_favorite_venue_ids: { Args: never; Returns: string[] }
-      my_followed_artist_ids: { Args: never; Returns: string[] }
+      my_favorite_city_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      my_favorite_venue_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      my_followed_artist_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      name_key: { Args: { value: string }; Returns: string }
       normalize_search: { Args: { value: string }; Returns: string }
       notification_batch: { Args: { p_now?: string }; Returns: Json }
+      past_concert_daily_limit: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      purge_unused_user_content: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       queue_notifications: {
         Args: { p_now?: string; p_since: string }
         Returns: Json
@@ -1025,6 +1149,7 @@ export type Database = {
           image_credit: string | null
           image_path: string | null
           image_source_url: string | null
+          is_user_created: boolean
           latitude: number | null
           longitude: number | null
           name: string
@@ -1039,6 +1164,110 @@ export type Database = {
       }
       search_events: {
         Args: { search_query: string }
+        Returns: {
+          created_at: string
+          created_by: string | null
+          currency: string
+          description: string | null
+          external_id: string | null
+          genre_id: string | null
+          id: string
+          image_url: string | null
+          is_hidden: boolean
+          last_seen_at: string | null
+          missed_syncs: number
+          name: string
+          on_sale_at: string | null
+          price_max: number | null
+          price_min: number | null
+          source: Database["public"]["Enums"]["data_source"]
+          starts_at: string
+          status: Database["public"]["Enums"]["event_status"]
+          ticket_url: string | null
+          time_tba: boolean
+          timezone: string
+          type: Database["public"]["Enums"]["event_type"]
+          updated_at: string
+          venue_id: string | null
+          withdrawn_at: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "events"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      search_history_artists: {
+        Args: { search_query: string }
+        Returns: {
+          created_at: string
+          description: string | null
+          external_id: string | null
+          genre_id: string | null
+          id: string
+          image_url: string | null
+          is_hidden: boolean
+          name: string
+          source: Database["public"]["Enums"]["data_source"]
+          updated_at: string
+          url: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "artists"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      search_history_cities: {
+        Args: { search_query: string }
+        Returns: {
+          country_code: string
+          created_at: string
+          id: string
+          image_credit: string | null
+          image_path: string | null
+          image_source_url: string | null
+          is_user_created: boolean
+          latitude: number | null
+          longitude: number | null
+          name: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "cities"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      search_history_venues: {
+        Args: { p_city_id: string; search_query?: string }
+        Returns: {
+          address: string | null
+          city_id: string
+          created_at: string
+          external_id: string | null
+          id: string
+          is_hidden: boolean
+          latitude: number | null
+          longitude: number | null
+          name: string
+          postal_code: string | null
+          source: Database["public"]["Enums"]["data_source"]
+          updated_at: string
+          url: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "venues"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      search_past_concerts: {
+        Args: { p_artist_id: string; p_city_id?: string; p_date?: string }
         Returns: {
           created_at: string
           created_by: string | null
@@ -1119,6 +1348,19 @@ export type Database = {
       trigger_ticketmaster_sync: {
         Args: { p_months?: number }
         Returns: number
+      }
+      update_my_concert: {
+        Args: {
+          p_artist_id?: string
+          p_artist_name?: string
+          p_city_id?: string
+          p_city_name?: string
+          p_date: string
+          p_event_id: string
+          p_venue_id?: string
+          p_venue_name?: string
+        }
+        Returns: Json
       }
       wants_notification: {
         Args: {

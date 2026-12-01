@@ -42,7 +42,8 @@ export type FilteredPage = Awaited<ReturnType<typeof fetchFilteredEvents>>;
 /** Villes et genres proposés dans les panneaux de filtres. */
 export async function fetchFilterOptions() {
   const [cities, genres] = await Promise.all([
-    supabase.from('cities').select('id, name').order('name'),
+    // V1.5 : sans les villes saisies par des utilisateurs (réservées à l'historique).
+    supabase.from('cities').select('id, name').eq('is_user_created', false).order('name'),
     supabase.from('genres').select('id, slug, name').order('name'),
   ]);
 
