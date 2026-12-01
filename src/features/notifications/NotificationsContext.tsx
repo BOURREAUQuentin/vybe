@@ -212,7 +212,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         }>
         <Text style={styles.text}>
           Vybe te prévient quand tes artistes annoncent un concert, quand un concert arrive dans tes
-          villes ou tes salles, et quand la billetterie ouvre ou qu’un concert de tes envies change.
+          villes ou tes salles, et quand la billetterie ouvre ou qu’un concert de ton agenda change.
         </Text>
         <Text style={styles.hint}>
           Un récapitulatif par jour au plus, vers 10 h. Tu choisis quoi recevoir dans Profil ›

@@ -95,7 +95,7 @@ async function ensureAndroidChannel(): Promise<void> {
   await N.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
     name: 'Concerts',
     description:
-      'Nouveaux concerts de tes artistes, de tes villes et de tes salles, et changements sur tes envies.',
+      'Nouveaux concerts de tes artistes, de tes villes et de tes salles, et changements dans ton agenda.',
     importance: N.AndroidImportance.DEFAULT,
   });
 }

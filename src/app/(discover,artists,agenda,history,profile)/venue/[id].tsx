@@ -18,7 +18,7 @@ import { TicketLabel } from '@/components/TicketLabel';
 import { describeEvent } from '@/features/events/eventView';
 import type { VenueWithEvents } from '@/features/venues/api';
 import { useVenue } from '@/features/venues/useVenue';
-import { useWishlistIds } from '@/features/wishlist/useWishlist';
+import { useAgendaMarks } from '@/features/agenda/useAgenda';
 import { openDirections } from '@/lib/maps';
 import { useTabBarSpace } from '@/lib/useTabBarSpace';
 import {
@@ -71,7 +71,7 @@ function VenueDetail({ venue, events }: VenueWithEvents) {
   const router = useRouter();
   // Le bas du contenu ne doit pas rester caché sous la barre d'onglets (iOS).
   const bottomSpace = useTabBarSpace();
-  const { data: wishIds } = useWishlistIds();
+  const markOf = useAgendaMarks();
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.set(e.contentOffset.y);
@@ -133,7 +133,7 @@ function VenueDetail({ venue, events }: VenueWithEvents) {
               <Ticket
                 key={view.id}
                 view={view}
-                isWished={wishIds?.includes(view.id) ?? false}
+                mark={markOf(view.id)}
                 onPress={() => router.push({ pathname: '/concert/[id]', params: { id: view.id } })}
               />
             ))}

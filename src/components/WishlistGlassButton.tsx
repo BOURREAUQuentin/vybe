@@ -10,7 +10,7 @@ import Animated, {
 
 import { GlassIconButton } from '@/components/GlassIconButton';
 import { useAuth } from '@/features/auth/AuthContext';
-import { useToggleWishlist, useWishlistIds } from '@/features/wishlist/useWishlist';
+import { useToggleWishlist, useAgendaIds } from '@/features/agenda/useAgenda';
 import { haptics } from '@/lib/haptics';
 import { motion } from '@/theme/tokens';
 
@@ -20,7 +20,7 @@ import { motion } from '@/theme/tokens';
 export function WishlistGlassButton({ eventId }: { eventId: string }) {
   const router = useRouter();
   const { userId } = useAuth();
-  const { data: ids } = useWishlistIds();
+  const { data: ids } = useAgendaIds();
   const toggle = useToggleWishlist();
   const reduceMotion = useReducedMotion();
   const scale = useSharedValue(1);
@@ -54,7 +54,7 @@ export function WishlistGlassButton({ eventId }: { eventId: string }) {
     <Animated.View style={popStyle}>
       <GlassIconButton
         icon={isSaved ? { ios: 'heart.fill', android: 'heart_check' } : { ios: 'heart', android: 'favorite' }}
-        accessibilityLabel={isSaved ? 'Retirer de mes envies' : 'Ajouter à mes envies'}
+        accessibilityLabel={isSaved ? 'Retirer de mon agenda' : 'Ajouter à mes envies'}
         onPress={onPress}
         active={isSaved}
       />

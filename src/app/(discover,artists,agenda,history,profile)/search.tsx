@@ -31,7 +31,7 @@ import {
 } from '@/features/search/api';
 import { getMatchNote } from '@/features/search/suggestions';
 import { useSearch, useSearchEvents } from '@/features/search/useSearch';
-import { useWishlistIds } from '@/features/wishlist/useWishlist';
+import { useAgendaMarks } from '@/features/agenda/useAgenda';
 import { haptics } from '@/lib/haptics';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { useTabBarSpace } from '@/lib/useTabBarSpace';
@@ -194,7 +194,7 @@ function SearchResultsList({ results, query, stale, loadingMore, onShowMore, ref
   // Nombre de concerts à venir par ville (classement mis en cache, partagé avec le filtre « Ville »).
   const { data: cityCounts } = useCityCounts(null);
   const countByCity = new Map((cityCounts ?? []).map((city) => [city.id, city.count]));
-  const { data: wishIds } = useWishlistIds();
+  const markOf = useAgendaMarks();
   const artists = results.artists.items;
   const venues = results.venues.items;
   const cities = results.cities.items;
@@ -304,7 +304,7 @@ function SearchResultsList({ results, query, stale, loadingMore, onShowMore, ref
               key={event.id}
               view={describeEvent(event)}
               note={getMatchNote(event, query)}
-              isWished={wishIds?.includes(event.id) ?? false}
+              mark={markOf(event.id)}
               onPress={() => router.push({ pathname: '/concert/[id]', params: { id: event.id } })}
             />
           ))}

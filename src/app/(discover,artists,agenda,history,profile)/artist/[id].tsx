@@ -15,7 +15,7 @@ import { Ticket } from '@/components/Ticket';
 import type { ArtistWithEvents } from '@/features/artists/api';
 import { useArtist } from '@/features/artists/useArtist';
 import { describeEvent } from '@/features/events/eventView';
-import { useWishlistIds } from '@/features/wishlist/useWishlist';
+import { useAgendaMarks } from '@/features/agenda/useAgenda';
 import { useTabBarSpace } from '@/lib/useTabBarSpace';
 import { colors, fonts, fontSizes, lineHeights, maxFontScale, spacing } from '@/theme/tokens';
 
@@ -56,7 +56,7 @@ function ArtistDetail({ artist, events }: ArtistWithEvents) {
   const router = useRouter();
   // Le bas du contenu ne doit pas rester caché sous la barre d'onglets (iOS).
   const bottomSpace = useTabBarSpace();
-  const { data: wishIds } = useWishlistIds();
+  const markOf = useAgendaMarks();
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.set(e.contentOffset.y);
@@ -97,7 +97,7 @@ function ArtistDetail({ artist, events }: ArtistWithEvents) {
               <Ticket
                 key={event.id}
                 view={describeEvent(event)}
-                isWished={wishIds?.includes(event.id) ?? false}
+                mark={markOf(event.id)}
                 onPress={() => router.push({ pathname: '/concert/[id]', params: { id: event.id } })}
               />
             ))}

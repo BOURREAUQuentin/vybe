@@ -29,7 +29,7 @@ import {
   type FilterParams,
 } from '@/features/filters/filters';
 import { useFilteredEvents, useFilterOptions } from '@/features/filters/useFilteredEvents';
-import { useWishlistIds } from '@/features/wishlist/useWishlist';
+import { useAgendaMarks } from '@/features/agenda/useAgenda';
 import { datePresetLabels, type DatePreset } from '@/lib/dates';
 import { haptics } from '@/lib/haptics';
 import { useTabBarSpace } from '@/lib/useTabBarSpace';
@@ -76,7 +76,7 @@ export default function ConcertsScreen() {
   const total = pages?.pages[0]?.total ?? 0;
   const sections = useMemo(() => (data ? groupEventsByMonth(data) : []), [data]);
 
-  const { data: wishIds } = useWishlistIds();
+  const markOf = useAgendaMarks();
 
   // Chaque choix de filtre donne un petit retour haptique.
   const update = (changes: Partial<EventFilters>) => {
@@ -198,7 +198,7 @@ export default function ConcertsScreen() {
           <View style={styles.cardRow}>
             <Ticket
               view={describeEvent(item)}
-              isWished={wishIds?.includes(item.id) ?? false}
+              mark={markOf(item.id)}
               onPress={() => router.push({ pathname: '/concert/[id]', params: { id: item.id } })}
             />
           </View>

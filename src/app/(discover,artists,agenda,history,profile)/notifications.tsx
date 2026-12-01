@@ -36,8 +36,8 @@ const SETTINGS: { key: NotificationSettingKey; label: string; description: strin
   },
   {
     key: 'wishlist_change',
-    label: 'Mes envies',
-    description: 'La billetterie ouvre, un concert est reporté, annulé ou change de date.',
+    label: 'Mon agenda',
+    description: 'Un concert où tu vas ou qui te fait envie : billetterie ouverte, report, annulation, nouvelle date.',
   },
 ];
 

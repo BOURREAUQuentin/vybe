@@ -23,8 +23,8 @@ import {
 type TicketProps = {
   view: EventView;
   onPress: () => void;
-  /** Concert dans les envies : pastille « ♥ Envie ». */
-  isWished?: boolean;
+  /** Concert dans l'agenda : pastille « ♥ Envie » ou « ✓ J'y vais » (V1.5). */
+  mark?: 'wishlist' | 'going' | null;
   /** Ligne mise en avant à la place des invités (ex. « Bekar · Première partie » en recherche). */
   note?: string | null;
   /** Bouton à droite du billet (ex. cœur pour retirer une envie) ; il garde son propre toucher. */
@@ -34,7 +34,7 @@ type TicketProps = {
 // Billet de concert (toutes les listes) : talon date | perforation | artiste, invités, lieu,
 // heure et pastilles. Statut hors normale : talon coloré (complet, reporté, passé) ou billet
 // assombri (annulé), voir statusLooks dans les tokens.
-export function Ticket({ view, onPress, isWished = false, note, action }: TicketProps) {
+export function Ticket({ view, onPress, mark = null, note, action }: TicketProps) {
   const look = statusLooks[view.status];
   const stub = look?.stub;
 
@@ -45,7 +45,7 @@ export function Ticket({ view, onPress, isWished = false, note, action }: Ticket
         onPress();
       }}
       accessibilityRole="button"
-      accessibilityLabel={[note, view.accessibilityLabel, isWished ? 'dans tes envies' : null]
+      accessibilityLabel={[note, view.accessibilityLabel, mark === 'going' ? 'tu y vas' : mark === 'wishlist' ? 'dans tes envies' : null]
         .filter(Boolean)
         .join(', ')}
       accessibilityHint="Ouvre la fiche du concert"
@@ -91,7 +91,7 @@ export function Ticket({ view, onPress, isWished = false, note, action }: Ticket
         ) : null}
         <View style={styles.footer}>
           <Text style={styles.time}>{view.time}</Text>
-          {isWished ? <WishChip /> : null}
+          {mark ? <WishChip going={mark === 'going'} /> : null}
           <StatusChip status={view.status} />
         </View>
       </View>

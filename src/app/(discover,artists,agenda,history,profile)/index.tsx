@@ -35,7 +35,7 @@ import {
 import type { EventListItem } from '@/features/events/api';
 import { describeEvent } from '@/features/events/eventView';
 import { useUpcomingEvents } from '@/features/events/useUpcomingEvents';
-import { useWishlistIds } from '@/features/wishlist/useWishlist';
+import { useAgendaMarks } from '@/features/agenda/useAgenda';
 import { haptics } from '@/lib/haptics';
 import { useTabBarSpace } from '@/lib/useTabBarSpace';
 import { useTabScrollToTop } from '@/lib/useTabScrollToTop';
@@ -63,7 +63,7 @@ export default function DiscoverScreen() {
   const genres = useGenreCounts();
   const { data, error } = upcoming;
   const months = useMemo(() => (data ? groupEventsByMonth(data) : null), [data]);
-  const { data: wishIds } = useWishlistIds();
+  const markOf = useAgendaMarks();
   const queries = [upcoming, featured, thisWeek, thisWeekCount, cities, genres];
   const isRefetching = queries.some((query) => query.isRefetching);
   // Échec d'actualisation : une section déjà affichée n'a pas pu être rechargée.
@@ -84,7 +84,7 @@ export default function DiscoverScreen() {
   const listRef = useRef<SectionList<EventListItem>>(null);
   useTabScrollToTop(() => listRef.current?.getScrollResponder()?.scrollTo({ y: 0, animated: true }));
 
-  const isWished = (id: string) => wishIds?.includes(id) ?? false;
+  const isWished = (id: string) => markOf(id) !== null;
   const openConcert = (id: string) => router.push({ pathname: '/concert/[id]', params: { id } });
   const openInfos = () => router.push('/infos');
   const openSearch = () => router.push('/search');
@@ -187,7 +187,7 @@ export default function DiscoverScreen() {
         renderSectionHeader={({ section }) => <MonthHeader title={section.title} />}
         renderItem={({ item }) => (
           <View style={styles.ticketRow}>
-            <Ticket view={describeEvent(item)} isWished={isWished(item.id)} onPress={() => openConcert(item.id)} />
+            <Ticket view={describeEvent(item)} mark={markOf(item.id)} onPress={() => openConcert(item.id)} />
           </View>
         )}
         ItemSeparatorComponent={Separator}
@@ -205,6 +205,7 @@ export default function DiscoverScreen() {
               hasUpcoming={months.length > 0}
               refreshFailed={refreshFailed}
               isWished={isWished}
+              markOf={markOf}
               onOpenConcert={openConcert}
               onOpenCity={(id) => router.push({ pathname: '/concerts', params: { city: id } })}
               onOpenGenre={(id) => router.push({ pathname: '/concerts', params: { genres: id } })}
@@ -255,6 +256,8 @@ type TopSectionsProps = {
   hasUpcoming: boolean;
   refreshFailed: boolean;
   isWished: (id: string) => boolean;
+  /** Pastille des billets « Cette semaine » : envie ou j'y vais (V1.5). */
+  markOf: (id: string) => 'wishlist' | 'going' | null;
   onOpenConcert: (id: string) => void;
   onOpenCity: (id: string) => void;
   onOpenGenre: (id: string) => void;
@@ -274,6 +277,7 @@ function DiscoverTopSections({
   hasUpcoming,
   refreshFailed,
   isWished,
+  markOf,
   onOpenConcert,
   onOpenCity,
   onOpenGenre,
@@ -313,7 +317,7 @@ function DiscoverTopSections({
               <Ticket
                 key={event.id}
                 view={describeEvent(event)}
-                isWished={isWished(event.id)}
+                mark={markOf(event.id)}
                 onPress={() => onOpenConcert(event.id)}
               />
             ))}

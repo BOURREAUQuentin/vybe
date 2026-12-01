@@ -28,7 +28,7 @@ import type { EventListItem } from '@/features/events/api';
 import { describeEvent } from '@/features/events/eventView';
 import type { FollowedArtist } from '@/features/follows/api';
 import { useFollowedArtists, useFollowedArtistsEvents } from '@/features/follows/useFollows';
-import { useWishlistIds } from '@/features/wishlist/useWishlist';
+import { useAgendaMarks } from '@/features/agenda/useAgenda';
 import { haptics } from '@/lib/haptics';
 import { useTabBarSpace } from '@/lib/useTabBarSpace';
 import { useTabScrollToTop } from '@/lib/useTabScrollToTop';
@@ -82,7 +82,7 @@ function FollowedArtistsContent() {
   const events = useFollowedArtistsEvents(artistIds);
   const sections = useMemo(() => (events.data ? groupEventsByMonth(events.data) : []), [events.data]);
   const bottomSpace = useTabBarSpace();
-  const { data: wishIds } = useWishlistIds();
+  const markOf = useAgendaMarks();
   // Re-toucher l'onglet Artistes remonte la liste tout en haut.
   const listRef = useRef<SectionList<EventListItem, MonthSection>>(null);
   useTabScrollToTop(() => listRef.current?.getScrollResponder()?.scrollTo({ y: 0, animated: true }));
@@ -161,7 +161,7 @@ function FollowedArtistsContent() {
         <View style={styles.cardRow}>
           <Ticket
             view={describeEvent(item)}
-            isWished={wishIds?.includes(item.id) ?? false}
+            mark={markOf(item.id)}
             onPress={() => router.push({ pathname: '/concert/[id]', params: { id: item.id } })}
           />
         </View>

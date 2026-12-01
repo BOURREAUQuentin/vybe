@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { EventPass } from '@/components/EventPass';
 import { DetailTopBar } from '@/components/DetailTopBar';
+import { GoingButton } from '@/components/GoingButton';
 import { GlassPill } from '@/components/GlassPill';
 import { LineupAvatars } from '@/components/LineupAvatars';
 import { PhotoDetailSkeleton } from '@/components/PhotoDetailSkeleton';
@@ -22,7 +23,7 @@ import type { EventDetail } from '@/features/events/api';
 import { describeEvent } from '@/features/events/eventView';
 import { sortLineup } from '@/features/events/lineup';
 import { useEvent } from '@/features/events/useEvent';
-import { useWishlistIds } from '@/features/wishlist/useWishlist';
+import { useAgendaMarks } from '@/features/agenda/useAgenda';
 import { formatDayAndTime } from '@/lib/dates';
 import { formatPriceRange } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
@@ -82,13 +83,15 @@ function ConcertDetail({ event }: { event: EventDetail }) {
   // Le bas du contenu ne doit pas rester caché sous la barre d'onglets (iOS).
   const bottomSpace = useTabBarSpace();
   const reduceMotion = useReducedMotion();
-  const { data: wishIds } = useWishlistIds();
+  const markOf = useAgendaMarks();
 
   const view = describeEvent(event);
   const lineup = sortLineup(event.lineup);
   const venue = event.venue;
   const price = formatPriceRange(event.price_min, event.price_max, event.currency);
-  const isWished = wishIds?.includes(event.id) ?? false;
+  const mark = markOf(event.id);
+  // « J'y vais » : seulement pour un concert à venir et maintenu.
+  const canGo = new Date(event.starts_at) > new Date() && event.status !== 'cancelled';
 
   // V1.1 : lien officiel fourni par la source (attribution demandée par Ticketmaster).
   const ticketLabel = event.source === 'ticketmaster' ? 'Billetterie officielle' : 'Billetterie';
@@ -122,9 +125,9 @@ function ConcertDetail({ event }: { event: EventDetail }) {
           <View style={styles.chips}>
             <GlassPill label={`${view.weekday} ${view.day} ${view.month} · ${view.time}`} />
             <StatusChip status={event.status} />
-            {isWished ? (
-              <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(motion.likeMs)}>
-                <WishChip />
+            {mark ? (
+              <Animated.View key={mark} entering={reduceMotion ? undefined : FadeIn.duration(motion.likeMs)}>
+                <WishChip going={mark === 'going'} />
               </Animated.View>
             ) : null}
           </View>
@@ -151,6 +154,7 @@ function ConcertDetail({ event }: { event: EventDetail }) {
             ) : null}
           </View>
         ) : null}
+        {canGo ? <GoingButton eventId={event.id} /> : null}
         {event.status === 'cancelled' ? (
           <Text style={styles.alert}>Ce concert est annulé : la billetterie est fermée.</Text>
         ) : null}

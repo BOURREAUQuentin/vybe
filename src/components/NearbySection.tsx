@@ -13,7 +13,7 @@ import { useFilterOptions } from '@/features/filters/useFilteredEvents';
 import { locateFailureMessages } from '@/features/nearby/location';
 import { useNearby, type NearbyPlace } from '@/features/nearby/NearbyContext';
 import { toRadiusOption, useNearbyEvents } from '@/features/nearby/useNearbyEvents';
-import { useWishlistIds } from '@/features/wishlist/useWishlist';
+import { useAgendaMarks } from '@/features/agenda/useAgenda';
 import {
   colors,
   fonts,
@@ -47,7 +47,7 @@ export function NearbySection() {
   const [chooserOpen, setChooserOpen] = useState(false);
   const { data: options } = useFilterOptions();
   const { data, error, refetch } = useNearbyEvents(place, nearbyRadius);
-  const { data: wishIds } = useWishlistIds();
+  const markOf = useAgendaMarks();
 
   const title = !place
     ? 'Près de chez toi'
@@ -173,7 +173,7 @@ export function NearbySection() {
             <Ticket
               key={event.id}
               view={describeEvent(event)}
-              isWished={wishIds?.includes(event.id) ?? false}
+              mark={markOf(event.id)}
               onPress={() => router.push({ pathname: '/concert/[id]', params: { id: event.id } })}
             />
           ))}
